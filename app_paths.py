@@ -1,6 +1,4 @@
-"""Resolve runtime resources and persistent writable application directories."""
-
-"""Percorsi compatibili con avvio da sorgente e build PyInstaller."""
+"""Resolve runtime resources and writable directories (source run and PyInstaller build)."""
 from __future__ import annotations
 
 import os
