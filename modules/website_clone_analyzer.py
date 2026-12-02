@@ -15,6 +15,7 @@ class WebsiteCloneAnalyzer:
     features. A high similarity score is a review lead, not proof of cloning
     or fraud; results must be interpreted with source and authorization context.
     """
+
     name = "website_clone_analyzer"
     requires_active = True
 
@@ -60,10 +61,7 @@ class WebsiteCloneAnalyzer:
     def run(self, context, cancellation_event):
         """Compare the authorized original and comparison websites."""
         if context.scope.mode != ScanMode.AUTHORIZED:
-            raise PermissionError(
-                "Il Website Clone Analyzer richiede "
-                "uno scope autorizzato."
-            )
+            raise PermissionError("Il Website Clone Analyzer richiede uno scope autorizzato.")
 
         metadata = getattr(context, "metadata", {}) or {}
         comparison_domain = metadata.get("comparison_domain")
@@ -80,24 +78,15 @@ class WebsiteCloneAnalyzer:
         second_domain = self._normalize_domain(comparison_domain)
 
         if first_domain == second_domain:
-            raise ValueError(
-                "I due domini da confrontare devono essere diversi."
-            )
+            raise ValueError("I due domini da confrontare devono essere diversi.")
 
-        authorized = {
-            self._normalize_domain(domain)
-            for domain in context.scope.authorized_domains
-        }
+        authorized = {self._normalize_domain(domain) for domain in context.scope.authorized_domains}
 
         if first_domain not in authorized:
-            raise PermissionError(
-                f"{first_domain} non è autorizzato."
-            )
+            raise PermissionError(f"{first_domain} non è autorizzato.")
 
         if second_domain not in authorized:
-            raise PermissionError(
-                f"{second_domain} non è autorizzato."
-            )
+            raise PermissionError(f"{second_domain} non è autorizzato.")
 
         if cancellation_event.is_set():
             return {"cancelled": True, "results": None}
@@ -133,8 +122,5 @@ class WebsiteCloneAnalyzer:
                 second_domain: second_data,
             },
             "cancelled": False,
-            "disclaimer": (
-                "La somiglianza tecnica non dimostra "
-                "un'attività fraudolenta."
-            ),
+            "disclaimer": ("La somiglianza tecnica non dimostra un'attività fraudolenta."),
         }

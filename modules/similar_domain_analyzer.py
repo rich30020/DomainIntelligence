@@ -1,4 +1,3 @@
-
 """Enrich generated lookalike candidates using public registration data."""
 
 from core.scope_manager import ScanMode
@@ -13,6 +12,7 @@ class SimilarDomainAnalyzer:
     This module is passive: RDAP enrichment queries a public registration-data
     service and does not connect to candidate websites or attempt interaction.
     """
+
     name = "similar_domain_analyzer"
     requires_active = False
 
@@ -22,9 +22,7 @@ class SimilarDomainAnalyzer:
         max_rdap_lookups: int = 20,
         rdap_service=None,
     ):
-        self.generator = SimilarDomainGenerator(
-            max_candidates=max_candidates
-        )
+        self.generator = SimilarDomainGenerator(max_candidates=max_candidates)
         self.max_rdap_lookups = max(0, max_rdap_lookups)
         self.rdap_service = rdap_service or RDAPService()
 
@@ -77,8 +75,7 @@ class SimilarDomainAnalyzer:
         """Return bounded lookalike candidates with similarity and RDAP context."""
         if context.scope.mode != ScanMode.PASSIVE:
             raise PermissionError(
-                "Il Similar Domain Analyzer utilizza esclusivamente "
-                "fonti passive."
+                "Il Similar Domain Analyzer utilizza esclusivamente fonti passive."
             )
 
         original_domain = context.domain.lower().strip().rstrip(".")

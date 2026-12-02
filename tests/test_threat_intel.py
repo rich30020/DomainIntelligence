@@ -45,8 +45,7 @@ def test_reject_invalid_domain(tmp_path):
     csv_path = tmp_path / "invalid.csv"
 
     csv_path.write_text(
-        "indicator,type,source,confidence\n"
-        "bad domain,domain,TestFeed,90\n",
+        "indicator,type,source,confidence\nbad domain,domain,TestFeed,90\n",
         encoding="utf-8",
     )
 
@@ -83,9 +82,7 @@ def test_subdomain_match(tmp_path):
 
     analyzer = ThreatIntelAnalyzer(store)
 
-    result = analyzer.analyze_domain(
-        "login.bad-example.test"
-    )
+    result = analyzer.analyze_domain("login.bad-example.test")
 
     assert result["matched"] is True
     assert result["matches"][0]["match_type"] == "subdomain"
@@ -100,9 +97,7 @@ def test_domain_boundary_protection(tmp_path):
 
     analyzer = ThreatIntelAnalyzer(store)
 
-    result = analyzer.analyze_domain(
-        "notbad-example.test"
-    )
+    result = analyzer.analyze_domain("notbad-example.test")
 
     assert result["matched"] is False
     assert result["threat_score"] == 0

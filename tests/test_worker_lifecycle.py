@@ -61,7 +61,9 @@ def test_worker_respects_pre_cancelled_event():
     event.set()
     engine = FakeEngine(result=object())
     worker = ScanWorker(
-        engine, "example.com", ["domain_scanner"],
+        engine,
+        "example.com",
+        ["domain_scanner"],
         cancellation_event=event,
     )
     failed = []

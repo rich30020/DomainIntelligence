@@ -15,10 +15,7 @@ def test_screenshot_tab_is_available():
     """
     _app = QApplication.instance() or QApplication([])  # keep a live QApplication
     window = MainWindow()
-    labels = [
-        window.results_tabs.tabText(i)
-        for i in range(window.results_tabs.count())
-    ]
+    labels = [window.results_tabs.tabText(i) for i in range(window.results_tabs.count())]
     assert "Screenshot e confronto" in labels
     assert window.capture_screenshot_button.isEnabled()
     window.close()

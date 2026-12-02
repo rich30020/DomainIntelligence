@@ -13,6 +13,7 @@ class ScanWorker(QObject):
     The worker contains no widget logic. Keeping scan execution separate from
     the main thread allows the interface to remain responsive during analysis.
     """
+
     completed = Signal(object)
     failed = Signal(str)
     finished = Signal()

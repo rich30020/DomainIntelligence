@@ -104,19 +104,23 @@ class RiskScoringService:
                 if not isinstance(domain_result, dict):
                     continue
 
-                matched_domain = str(
-                    domain_result.get("domain", scan_domain) or scan_domain
-                ).strip().lower().rstrip(".")
+                matched_domain = (
+                    str(domain_result.get("domain", scan_domain) or scan_domain)
+                    .strip()
+                    .lower()
+                    .rstrip(".")
+                )
 
                 for match in domain_result.get("matches", []) or []:
                     if not isinstance(match, dict):
                         continue
 
                     indicator = str(match.get("indicator", "") or "").strip()
-                    indicator_type = str(
-                        match.get("type", match.get("indicator_type", "domain"))
-                        or "domain"
-                    ).strip().lower()
+                    indicator_type = (
+                        str(match.get("type", match.get("indicator_type", "domain")) or "domain")
+                        .strip()
+                        .lower()
+                    )
                     source = str(match.get("source", "") or "fonte non specificata").strip()
 
                     try:

@@ -31,9 +31,7 @@ def create_scanner_engine(threat_intel_store):
     engine.register_module(SubdomainFinder())
     engine.register_module(SimilarDomainAnalyzer())
     engine.register_module(WebsiteCloneAnalyzer())
-    engine.register_module(
-        ThreatIntelAnalyzer(store=threat_intel_store)
-    )
+    engine.register_module(ThreatIntelAnalyzer(store=threat_intel_store))
     engine.register_module(ImageHashAnalyzer())
     engine.register_module(ImageSimilarityAnalyzer())
     engine.register_module(LogoDetector())

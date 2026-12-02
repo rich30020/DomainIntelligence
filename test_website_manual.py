@@ -24,13 +24,8 @@ DOMINIO_DA_CONFRONTARE = "TUO-SECONDO-DOMINIO.it"
 # CONFIGURATION CHECK
 # ==========================================
 
-if (
-    DOMINIO_PRINCIPALE == "TUO-DOMINIO.it"
-    or DOMINIO_DA_CONFRONTARE == "TUO-SECONDO-DOMINIO.it"
-):
-    raise ValueError(
-        "Devi inserire i tuoi due domini autorizzati."
-    )
+if DOMINIO_PRINCIPALE == "TUO-DOMINIO.it" or DOMINIO_DA_CONFRONTARE == "TUO-SECONDO-DOMINIO.it":
+    raise ValueError("Devi inserire i tuoi due domini autorizzati.")
 
 
 # ==========================================
@@ -86,7 +81,6 @@ result = engine.run_scan(request)
 print("STATO SCANSIONE:", result.status)
 
 for module_result in result.results:
-
     print("\nMODULO:", module_result.module_name)
     print("SUCCESSO:", module_result.success)
 

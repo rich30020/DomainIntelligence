@@ -49,18 +49,10 @@ class ThreatIntelStore:
             return None
 
         for label in labels:
-            if (
-                not label
-                or len(label) > 63
-                or label.startswith("-")
-                or label.endswith("-")
-            ):
+            if not label or len(label) > 63 or label.startswith("-") or label.endswith("-"):
                 return None
 
-            if not all(
-                char.isalnum() or char == "-"
-                for char in label
-            ):
+            if not all(char.isalnum() or char == "-" for char in label):
                 return None
 
         return domain
@@ -69,14 +61,10 @@ class ThreatIntelStore:
     def validate_indicator(indicator: str, indicator_type: str):
         """Validate and normalize a domain, IP, hash, or HTTP(S) URL IOC."""
         if indicator_type == "domain":
-            normalized = ThreatIntelStore.normalize_domain(
-                indicator
-            )
+            normalized = ThreatIntelStore.normalize_domain(indicator)
 
             if not normalized:
-                raise ValueError(
-                    f"Dominio IOC non valido: {indicator}"
-                )
+                raise ValueError(f"Dominio IOC non valido: {indicator}")
 
             return normalized
 
@@ -89,10 +77,7 @@ class ThreatIntelStore:
             if len(value) not in (32, 40, 64):
                 raise ValueError("Hash non valido.")
 
-            if not all(
-                char in "0123456789abcdef"
-                for char in value
-            ):
+            if not all(char in "0123456789abcdef" for char in value):
                 raise ValueError("Hash non valido.")
 
             return value
@@ -128,7 +113,6 @@ class ThreatIntelStore:
             encoding="utf-8-sig",
             newline="",
         ) as file:
-
             reader = csv.DictReader(file)
 
             if not reader.fieldnames:
@@ -137,9 +121,7 @@ class ThreatIntelStore:
             missing = self.REQUIRED_COLUMNS - set(reader.fieldnames)
 
             if missing:
-                raise ValueError(
-                    f"Colonne mancanti nel CSV: {sorted(missing)}"
-                )
+                raise ValueError(f"Colonne mancanti nel CSV: {sorted(missing)}")
 
             for line_number, row in enumerate(reader, start=2):
                 try:
@@ -183,10 +165,12 @@ class ThreatIntelStore:
 
                 except (ValueError, TypeError, AttributeError) as exc:
                     rejected += 1
-                    errors.append({
-                        "line": line_number,
-                        "error": str(exc),
-                    })
+                    errors.append(
+                        {
+                            "line": line_number,
+                            "error": str(exc),
+                        }
+                    )
 
         return {
             "imported": imported,
@@ -197,8 +181,4 @@ class ThreatIntelStore:
 
     def get_domain_indicators(self) -> list[IOC]:
         """Return only domain-type indicators for domain/subdomain matching."""
-        return [
-            item
-            for item in self.indicators
-            if item.indicator_type == "domain"
-        ]
+        return [item for item in self.indicators if item.indicator_type == "domain"]

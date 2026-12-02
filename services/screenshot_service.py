@@ -8,6 +8,7 @@ The service enforces an exact hostname allowlist, accepts HTTPS only, blocks
 non-public IP addresses, and checks every browser request. It does not submit
 credentials, fill forms, or interact with page controls.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -51,9 +52,7 @@ def _resolve_public_host(hostname: str) -> list[str]:
     for address in addresses:
         ip = ipaddress.ip_address(address.split("%", 1)[0])
         if not ip.is_global:
-            raise ScreenshotSecurityError(
-                f"Indirizzo non pubblico bloccato per {hostname}: {ip}"
-            )
+            raise ScreenshotSecurityError(f"Indirizzo non pubblico bloccato per {hostname}: {ip}")
     return sorted(addresses)
 
 
@@ -108,9 +107,7 @@ def capture_authorised_site(
         from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
-        raise RuntimeError(
-            "Playwright non è installato. Esegui: pip install playwright"
-        ) from exc
+        raise RuntimeError("Playwright non è installato. Esegui: pip install playwright") from exc
 
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)

@@ -4,7 +4,6 @@ These tests protect the documented behavior of the Domain Intelligence applicati
 and help detect regressions when implementation details are changed.
 """
 
-
 from threading import Event
 from unittest.mock import Mock
 
@@ -21,20 +20,10 @@ def create_scanner():
 
     scanner = DomainScanner()
 
-    scanner.rdap_service.get_domain_info = Mock(
-        return_value={
-            "success": True,
-            "status": "found"
-        }
-    )
+    scanner.rdap_service.get_domain_info = Mock(return_value={"success": True, "status": "found"})
 
     scanner.dns_analyzer.analyze = Mock(
-        return_value={
-            "domain": "example.com",
-            "records": {
-                "A": ["192.0.2.1"]
-            }
-        }
+        return_value={"domain": "example.com", "records": {"A": ["192.0.2.1"]}}
     )
 
     return scanner
@@ -51,15 +40,9 @@ def test_domain_scanner():
 
     engine.register_module(scanner)
 
-    scope = ScanScope(
-        root_domain="example.com",
-        mode=ScanMode.PASSIVE
-    )
+    scope = ScanScope(root_domain="example.com", mode=ScanMode.PASSIVE)
 
-    request = ScanRequest(
-        domain="example.com",
-        scope=scope
-    )
+    request = ScanRequest(domain="example.com", scope=scope)
 
     result = engine.run_scan(request)
 
@@ -81,9 +64,7 @@ def test_domain_normalization():
 
     scanner = DomainScanner()
 
-    result = scanner.normalize_domain(
-        " EXAMPLE.COM. "
-    )
+    result = scanner.normalize_domain(" EXAMPLE.COM. ")
 
     assert result == "example.com"
 
@@ -95,9 +76,7 @@ def test_invalid_domain():
 
     scanner = DomainScanner()
 
-    assert scanner.validate_domain(
-        "invalid_domain"
-    ) is False
+    assert scanner.validate_domain("invalid_domain") is False
 
 
 def test_cancelled_scan():
@@ -115,11 +94,8 @@ def test_cancelled_scan():
     context = ScanContext(
         scan_id="test-id",
         domain="example.com",
-        scope=ScanScope(
-            root_domain="example.com",
-            mode=ScanMode.PASSIVE
-        ),
-        started_at="test"
+        scope=ScanScope(root_domain="example.com", mode=ScanMode.PASSIVE),
+        started_at="test",
     )
 
     result = scanner.run(context, event)

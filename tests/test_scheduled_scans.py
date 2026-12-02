@@ -131,8 +131,11 @@ def test_mark_schedule_run_updates_counters_and_timestamps(db):
     ran = datetime(2026, 2, 1, 10, 0, tzinfo=UTC)
     next_run = ran + timedelta(minutes=60)
     updated = db.mark_schedule_run(
-        item["id"], ran_at=ran, next_run_at=next_run,
-        scan_id="scan-123", error="fonte non disponibile",
+        item["id"],
+        ran_at=ran,
+        next_run_at=next_run,
+        scan_id="scan-123",
+        error="fonte non disponibile",
     )
     assert updated["run_count"] == 1
     assert updated["failure_count"] == 1

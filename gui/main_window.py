@@ -40,6 +40,7 @@ from services.screenshot_service import capture_authorised_site
 
 class ScreenshotCaptureWorker(QObject):
     """Capture one authorized website screenshot outside the GUI thread."""
+
     completed = Signal(object)
     failed = Signal(str)
 
@@ -70,6 +71,7 @@ class MainWindow(QMainWindow):
     workers, persists scan history through DatabaseService, and keeps the
     individual result tabs synchronized with the most recent scan.
     """
+
     def __init__(
         self,
         scanner_engine=None,
@@ -108,15 +110,9 @@ class MainWindow(QMainWindow):
         self.load_schedules()
         self.load_screenshot_history()
         if self.scheduled_scan_manager is not None:
-            self.scheduled_scan_manager.status_changed.connect(
-                self.on_scheduled_status_changed
-            )
-            self.scheduled_scan_manager.schedule_completed.connect(
-                self.on_scheduled_event
-            )
-            self.scheduled_scan_manager.schedule_failed.connect(
-                self.on_scheduled_event
-            )
+            self.scheduled_scan_manager.status_changed.connect(self.on_scheduled_status_changed)
+            self.scheduled_scan_manager.schedule_completed.connect(self.on_scheduled_event)
+            self.scheduled_scan_manager.schedule_failed.connect(self.on_scheduled_event)
 
     def create_interface(self):
         """Build the dashboard layout, analysis tabs, and control connections."""
@@ -214,7 +210,10 @@ class MainWindow(QMainWindow):
             "Image Hash Analyzer", "Calcolo delle impronte percettive", False, "image_hash_analyzer"
         )
         self.image_similarity_check = self._create_module_checkbox(
-            "Image Similarity Analyzer", "Confronto tra due immagini", False, "image_similarity_analyzer"
+            "Image Similarity Analyzer",
+            "Confronto tra due immagini",
+            False,
+            "image_similarity_analyzer",
         )
         self.logo_detector_check = self._create_module_checkbox(
             "Logo Detector", "Euristica basata sul nome del file", False, "logo_detector"
@@ -377,9 +376,7 @@ class MainWindow(QMainWindow):
         self.results_tabs = QTabWidget()
         self.results_tabs.setObjectName("resultsTabs")
 
-        self.overview_table = self._create_results_table(
-            ["Modulo", "Esito", "Dettaglio"]
-        )
+        self.overview_table = self._create_results_table(["Modulo", "Esito", "Dettaglio"])
         self.results_tabs.addTab(self.overview_table, "Riepilogo moduli")
 
         self.domain_details = QTextEdit()
@@ -397,9 +394,7 @@ class MainWindow(QMainWindow):
         )
         self.results_tabs.addTab(self.similar_table, "Domini simili")
 
-        self.ioc_table = self._create_results_table(
-            ["Indicatore", "Tipo", "Fonte", "Confidenza"]
-        )
+        self.ioc_table = self._create_results_table(["Indicatore", "Tipo", "Fonte", "Confidenza"])
         self.results_tabs.addTab(self.ioc_table, "Threat Intelligence")
 
         self.risk_details = QTextEdit()
@@ -417,9 +412,7 @@ class MainWindow(QMainWindow):
         self.results_output = QTextEdit()
         self.results_output.setReadOnly(True)
         self.results_output.setMinimumHeight(220)
-        self.results_output.setPlaceholderText(
-            "Il JSON completo della scansione apparirà qui."
-        )
+        self.results_output.setPlaceholderText("Il JSON completo della scansione apparirà qui.")
         self.results_tabs.addTab(self.results_output, "JSON completo")
 
         # Scheduled scans management
@@ -504,24 +497,26 @@ class MainWindow(QMainWindow):
 
         self.schedules_table = QTableWidget()
         self.schedules_table.setColumnCount(9)
-        self.schedules_table.setHorizontalHeaderLabels([
-            "ID", "Nome", "Dominio", "Intervallo", "Stato",
-            "Prossima esecuzione (UTC)", "Ultima esecuzione (UTC)",
-            "Esecuzioni", "Errori"
-        ])
+        self.schedules_table.setHorizontalHeaderLabels(
+            [
+                "ID",
+                "Nome",
+                "Dominio",
+                "Intervallo",
+                "Stato",
+                "Prossima esecuzione (UTC)",
+                "Ultima esecuzione (UTC)",
+                "Esecuzioni",
+                "Errori",
+            ]
+        )
         self.schedules_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.ResizeToContents
         )
         self.schedules_table.horizontalHeader().setStretchLastSection(True)
-        self.schedules_table.setSelectionBehavior(
-            QTableWidget.SelectionBehavior.SelectRows
-        )
-        self.schedules_table.setSelectionMode(
-            QTableWidget.SelectionMode.SingleSelection
-        )
-        self.schedules_table.setEditTriggers(
-            QTableWidget.EditTrigger.NoEditTriggers
-        )
+        self.schedules_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.schedules_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.schedules_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.schedules_table.setAlternatingRowColors(True)
         self.schedules_table.setMinimumHeight(260)
         schedules_layout.addWidget(self.schedules_table, 1)
@@ -658,15 +653,9 @@ class MainWindow(QMainWindow):
         self.history_table.setHorizontalHeaderLabels(
             ["ID scansione", "Dominio", "Stato", "Moduli", "Evidenze"]
         )
-        self.history_table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
-        self.history_table.setSelectionBehavior(
-            QTableWidget.SelectionBehavior.SelectRows
-        )
-        self.history_table.setEditTriggers(
-            QTableWidget.EditTrigger.NoEditTriggers
-        )
+        self.history_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.history_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.history_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.history_table.setAlternatingRowColors(True)
         self.history_table.setMinimumHeight(190)
         self.history_table.cellDoubleClicked.connect(self.show_scan_details)
@@ -939,30 +928,31 @@ class MainWindow(QMainWindow):
             }
         """)
 
-
     def start_screenshot_capture(self):
         """Validate authorization inputs and launch the screenshot worker."""
         url = self.screenshot_url_input.text().strip()
         authorised_host = self.screenshot_authorised_host_input.text().strip().lower().rstrip(".")
         if not url or not authorised_host:
-            QMessageBox.warning(self, "Dati mancanti",
-                                "Inserisci URL HTTPS e hostname autorizzato.")
+            QMessageBox.warning(
+                self, "Dati mancanti", "Inserisci URL HTTPS e hostname autorizzato."
+            )
             return
         if not self.screenshot_authorisation_check.isChecked():
             QMessageBox.warning(
-                self, "Autorizzazione richiesta",
-                "Conferma di controllare il dominio o di avere autorizzazione esplicita."
+                self,
+                "Autorizzazione richiesta",
+                "Conferma di controllare il dominio o di avere autorizzazione esplicita.",
             )
             return
         parsed = urlsplit(url)
         if parsed.scheme.lower() != "https" or not parsed.hostname:
-            QMessageBox.warning(self, "URL non valido",
-                                "Inserisci un URL HTTPS completo.")
+            QMessageBox.warning(self, "URL non valido", "Inserisci un URL HTTPS completo.")
             return
         if parsed.hostname.rstrip(".").encode("idna").decode("ascii").lower() != authorised_host:
             QMessageBox.warning(
-                self, "Host non corrispondente",
-                "L'hostname dell'URL deve corrispondere esattamente all'host autorizzato."
+                self,
+                "Host non corrispondente",
+                "L'hostname dell'URL deve corrispondere esattamente all'host autorizzato.",
             )
             return
         if self.screenshot_thread is not None and self.screenshot_thread.isRunning():
@@ -1030,8 +1020,10 @@ class MainWindow(QMainWindow):
     def select_screenshot_reference(self):
         """Choose a local reference screenshot and display its preview."""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Seleziona screenshot di riferimento", "",
-            "Immagini (*.png *.jpg *.jpeg *.bmp *.webp)"
+            self,
+            "Seleziona screenshot di riferimento",
+            "",
+            "Immagini (*.png *.jpg *.jpeg *.bmp *.webp)",
         )
         if file_path:
             self.screenshot_reference_path = file_path
@@ -1045,16 +1037,15 @@ class MainWindow(QMainWindow):
                         Qt.TransformationMode.SmoothTransformation,
                     )
                 )
-            self.compare_screenshots_button.setEnabled(
-                self.last_screenshot_result is not None
-            )
+            self.compare_screenshots_button.setEnabled(self.last_screenshot_result is not None)
 
     def compare_screenshots(self):
         """Compare the latest capture with a locally selected reference image."""
         if self.last_screenshot_result is None or not self.screenshot_reference_path:
             QMessageBox.information(
-                self, "Confronto non disponibile",
-                "Acquisisci uno screenshot e seleziona un riferimento."
+                self,
+                "Confronto non disponibile",
+                "Acquisisci uno screenshot e seleziona un riferimento.",
             )
             return
         try:
@@ -1093,7 +1084,8 @@ class MainWindow(QMainWindow):
             for row, record in enumerate(records):
                 similarity = (
                     f"{record['similarity_percent']}%"
-                    if record.get("similarity_percent") is not None else "—"
+                    if record.get("similarity_percent") is not None
+                    else "—"
                 )
                 values = [
                     str(record["id"]),
@@ -1214,8 +1206,7 @@ class MainWindow(QMainWindow):
 
         if not domain:
             QMessageBox.warning(
-                self, "Dominio mancante",
-                "Inserisci un dominio prima di continuare."
+                self, "Dominio mancante", "Inserisci un dominio prima di continuare."
             )
             return
 
@@ -1226,16 +1217,14 @@ class MainWindow(QMainWindow):
         )
         if not re.fullmatch(domain_pattern, domain):
             QMessageBox.warning(
-                self, "Dominio non valido",
-                "Controlla il formato del dominio inserito."
+                self, "Dominio non valido", "Controlla il formato del dominio inserito."
             )
             return
 
         selected_modules = self.get_selected_modules()
         if not selected_modules:
             QMessageBox.warning(
-                self, "Nessun modulo selezionato",
-                "Seleziona almeno un modulo da eseguire."
+                self, "Nessun modulo selezionato", "Seleziona almeno un modulo da eseguire."
             )
             return
 
@@ -1247,35 +1236,28 @@ class MainWindow(QMainWindow):
 
         if selected_image_modules and not self.image_path:
             QMessageBox.warning(
-                self, "Prima immagine mancante",
-                "Hai selezionato un modulo immagini. Seleziona la prima immagine."
+                self,
+                "Prima immagine mancante",
+                "Hai selezionato un modulo immagini. Seleziona la prima immagine.",
             )
             return
 
-        if (
-            "image_similarity_analyzer" in selected_modules
-            and not self.comparison_image_path
-        ):
+        if "image_similarity_analyzer" in selected_modules and not self.comparison_image_path:
             QMessageBox.warning(
-                self, "Seconda immagine mancante",
-                "Per confrontare due immagini seleziona anche la seconda."
+                self,
+                "Seconda immagine mancante",
+                "Per confrontare due immagini seleziona anche la seconda.",
             )
             return
 
         if self.scanner_engine is None:
-            QMessageBox.critical(
-                self, "Errore",
-                "Il motore di scansione non è disponibile."
-            )
+            QMessageBox.critical(self, "Errore", "Il motore di scansione non è disponibile.")
             return
 
         if self.scan_thread is not None and self.scan_thread.isRunning():
             return
 
-        if (
-            self.scheduled_scan_manager is not None
-            and self.scheduled_scan_manager.is_busy
-        ):
+        if self.scheduled_scan_manager is not None and self.scheduled_scan_manager.is_busy:
             QMessageBox.information(
                 self,
                 "Scansione in corso",
@@ -1324,22 +1306,17 @@ class MainWindow(QMainWindow):
                 raise RuntimeError("DatabaseService non disponibile.")
 
             self.database_service.save_scan_result(result)
-            self.status_label.setText(
-                "Scansione completata e salvata nel database."
-            )
+            self.status_label.setText("Scansione completata e salvata nel database.")
             self.header_status.setText("COMPLETATA")
             self._update_scan_summary(result)
             self._populate_structured_results(result)
             self.results_output.setPlainText(self.format_scan_result(result))
             self.load_history()
         except Exception as exc:
-            self.status_label.setText(
-                "Scansione terminata, ma salvataggio non riuscito."
-            )
+            self.status_label.setText("Scansione terminata, ma salvataggio non riuscito.")
             self.header_status.setText("ATTENZIONE")
             self.results_output.setPlainText(
-                f"Errore durante il salvataggio:\n{exc}\n\n"
-                + self.format_scan_result(result)
+                f"Errore durante il salvataggio:\n{exc}\n\n" + self.format_scan_result(result)
             )
         finally:
             self.scan_button.setEnabled(True)
@@ -1355,9 +1332,7 @@ class MainWindow(QMainWindow):
         table = QTableWidget()
         table.setColumnCount(len(headers))
         table.setHorizontalHeaderLabels(headers)
-        table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.ResizeToContents
-        )
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -1429,12 +1404,14 @@ class MainWindow(QMainWindow):
 
             elif module_name == "subdomain_finder":
                 for entry in data.get("subdomains", []) or []:
-                    subdomain_rows.append([
-                        entry.get("hostname", "—"),
-                        entry.get("status", "—"),
-                        ", ".join(entry.get("ip_addresses", []) or []),
-                        ", ".join(entry.get("sources", []) or []),
-                    ])
+                    subdomain_rows.append(
+                        [
+                            entry.get("hostname", "—"),
+                            entry.get("status", "—"),
+                            ", ".join(entry.get("ip_addresses", []) or []),
+                            ", ".join(entry.get("sources", []) or []),
+                        ]
+                    )
                 source_failures = [
                     f"{source.get('source')}: {source.get('error')}"
                     for source in data.get("sources", []) or []
@@ -1445,18 +1422,18 @@ class MainWindow(QMainWindow):
                     f"{len(source_failures)} fonti con errore"
                 )
                 if source_failures:
-                    domain_sections.append(
-                        "FONTI SOTTODOMINI\n" + "\n".join(source_failures)
-                    )
+                    domain_sections.append("FONTI SOTTODOMINI\n" + "\n".join(source_failures))
 
             elif module_name == "similar_domain_analyzer":
                 for entry in data.get("results", []) or []:
-                    similar_rows.append([
-                        entry.get("domain", "—"),
-                        f"{entry.get('similarity_score', '—')}%",
-                        entry.get("reason", "—"),
-                        entry.get("rdap_status", "—"),
-                    ])
+                    similar_rows.append(
+                        [
+                            entry.get("domain", "—"),
+                            f"{entry.get('similarity_score', '—')}%",
+                            entry.get("reason", "—"),
+                            entry.get("rdap_status", "—"),
+                        ]
+                    )
                 detail_text = (
                     f"{data.get('total_generated', 0)} candidati generati; "
                     f"{data.get('total_analyzed', 0)} analizzati; "
@@ -1466,12 +1443,14 @@ class MainWindow(QMainWindow):
             elif module_name == "threat_intel_analyzer":
                 for domain_result in data.get("results", []) or []:
                     for match in domain_result.get("matches", []) or []:
-                        ioc_rows.append([
-                            match.get("indicator", "—"),
-                            match.get("type", match.get("indicator_type", "—")),
-                            match.get("source", "—"),
-                            match.get("confidence", "—"),
-                        ])
+                        ioc_rows.append(
+                            [
+                                match.get("indicator", "—"),
+                                match.get("type", match.get("indicator_type", "—")),
+                                match.get("source", "—"),
+                                match.get("confidence", "—"),
+                            ]
+                        )
                 detail_text = (
                     f"{data.get('total_matches', 0)} corrispondenze IOC "
                     f"su {data.get('total_analyzed', 0)} indicatori/domini analizzati"
@@ -1483,19 +1462,23 @@ class MainWindow(QMainWindow):
                 "logo_detector",
             ):
                 image_sections.append(
-                    f"{module_name}\n"
-                    + json.dumps(data, indent=2, ensure_ascii=False, default=str)
+                    f"{module_name}\n" + json.dumps(data, indent=2, ensure_ascii=False, default=str)
                 )
                 if module_name == "image_similarity_analyzer":
                     score = (data.get("comparison", {}) or {}).get("similarity_score")
-                    detail_text = f"Similarità: {score}%" if score is not None else "Confronto non disponibile"
+                    detail_text = (
+                        f"Similarità: {score}%"
+                        if score is not None
+                        else "Confronto non disponibile"
+                    )
                 elif module_name == "image_hash_analyzer":
                     analysis = data.get("image_analysis", {}) or {}
                     detail_text = f"Immagine: {analysis.get('filename', '—')}"
                 else:
                     logo = data.get("logo_analysis", {}) or {}
                     detail_text = (
-                        "Possibile logo (euristica)" if logo.get("possible_logo")
+                        "Possibile logo (euristica)"
+                        if logo.get("possible_logo")
                         else "Nessuna parola chiave nel nome file"
                     )
 
@@ -1512,12 +1495,12 @@ class MainWindow(QMainWindow):
         self._populate_risk_assessment(result)
 
         self.domain_details.setPlainText(
-            "\n\n".join(domain_sections) if domain_sections
+            "\n\n".join(domain_sections)
+            if domain_sections
             else "Nessun dato RDAP/DNS disponibile in questa scansione."
         )
         self.images_details.setPlainText(
-            "\n\n".join(image_sections) if image_sections
-            else "Nessun modulo immagini eseguito."
+            "\n\n".join(image_sections) if image_sections else "Nessun modulo immagini eseguito."
         )
 
     def _populate_risk_assessment(self, result):
@@ -1527,8 +1510,7 @@ class MainWindow(QMainWindow):
             assessment = self.risk_scoring_service.calculate(result)
         except Exception as exc:
             self.risk_details.setPlainText(
-                "Valutazione non disponibile.\\n"
-                f"Errore interno del modulo di scoring: {exc}"
+                f"Valutazione non disponibile.\\nErrore interno del modulo di scoring: {exc}"
             )
             return
 
@@ -1555,13 +1537,15 @@ class MainWindow(QMainWindow):
         evidence = assessment.get("evidence", []) or []
         if evidence:
             for index, item in enumerate(evidence, start=1):
-                lines.extend([
-                    f"{index}. {item.get('indicator', '—')}",
-                    f"   Tipo: {item.get('indicator_type', '—')}",
-                    f"   Dominio associato: {item.get('domain', '—')}",
-                    f"   Fonte: {item.get('source', '—')}",
-                    f"   Confidenza dichiarata: {item.get('confidence', '—')}/100",
-                ])
+                lines.extend(
+                    [
+                        f"{index}. {item.get('indicator', '—')}",
+                        f"   Tipo: {item.get('indicator_type', '—')}",
+                        f"   Dominio associato: {item.get('domain', '—')}",
+                        f"   Fonte: {item.get('source', '—')}",
+                        f"   Confidenza dichiarata: {item.get('confidence', '—')}/100",
+                    ]
+                )
         else:
             lines.append("Nessuna corrispondenza IOC utilizzabile.")
 
@@ -1571,19 +1555,21 @@ class MainWindow(QMainWindow):
             lines.extend(f"- {warning}" for warning in warnings)
 
         method = assessment.get("method", {}) or {}
-        lines.extend([
-            "",
-            "METODO",
-            f"Nome: {method.get('name', '—')} (versione {method.get('version', '—')})",
-            f"Formula: {method.get('formula', '—')}",
-            "",
-            "NOTA IMPORTANTE",
-            "Questo punteggio è un indicatore basato sulla confidenza delle fonti IOC, "
-            "non una probabilità che il dominio sia malevolo. "
-            "L'assenza di corrispondenze IOC non dimostra che il dominio sia sicuro. "
-            "Somiglianza del nome, DNS, registrazione e TLS non sono usati da soli "
-            "come prova di attività malevola.",
-        ])
+        lines.extend(
+            [
+                "",
+                "METODO",
+                f"Nome: {method.get('name', '—')} (versione {method.get('version', '—')})",
+                f"Formula: {method.get('formula', '—')}",
+                "",
+                "NOTA IMPORTANTE",
+                "Questo punteggio è un indicatore basato sulla confidenza delle fonti IOC, "
+                "non una probabilità che il dominio sia malevolo. "
+                "L'assenza di corrispondenze IOC non dimostra che il dominio sia sicuro. "
+                "Somiglianza del nome, DNS, registrazione e TLS non sono usati da soli "
+                "come prova di attività malevola.",
+            ]
+        )
         self.risk_details.setPlainText("\\n".join(lines))
 
     @staticmethod
@@ -1603,9 +1589,7 @@ class MainWindow(QMainWindow):
         module_results = getattr(result, "results", []) or []
 
         total_modules = len(module_results)
-        successful_modules = sum(
-            1 for item in module_results if getattr(item, "success", False)
-        )
+        successful_modules = sum(1 for item in module_results if getattr(item, "success", False))
 
         subdomains = 0
         candidates = 0
@@ -1713,6 +1697,7 @@ class MainWindow(QMainWindow):
             self.status_label.setText("Non ci sono risultati da copiare.")
             return
         from PySide6.QtWidgets import QApplication
+
         QApplication.clipboard().setText(text)
         self.status_label.setText("Risultati copiati negli appunti.")
 
@@ -1744,7 +1729,6 @@ class MainWindow(QMainWindow):
                 )
         return "\n".join(lines)
 
-
     @staticmethod
     def _format_schedule_interval(minutes):
         """Format a schedule interval as minutes, hours, or days."""
@@ -1762,20 +1746,19 @@ class MainWindow(QMainWindow):
     def create_schedule(self):
         """Validate the form and persist a new recurring passive-scan schedule."""
         if self.database_service is None:
-            QMessageBox.warning(self, "Database non disponibile",
-                                "Il servizio database non è disponibile.")
+            QMessageBox.warning(
+                self, "Database non disponibile", "Il servizio database non è disponibile."
+            )
             return
 
         domain = self.schedule_domain_input.text().strip()
         selected_modules = [
-            key for key, check in self.schedule_module_checks.items()
-            if check.isChecked()
+            key for key, check in self.schedule_module_checks.items() if check.isChecked()
         ]
         interval = self.schedule_interval_combo.currentData()
 
         if not selected_modules:
-            QMessageBox.warning(self, "Moduli mancanti",
-                                "Seleziona almeno un modulo passivo.")
+            QMessageBox.warning(self, "Moduli mancanti", "Seleziona almeno un modulo passivo.")
             return
 
         try:
@@ -1805,8 +1788,9 @@ class MainWindow(QMainWindow):
         """Enable or disable the schedule currently selected in the table."""
         schedule_id = self._selected_schedule_id()
         if schedule_id is None:
-            QMessageBox.information(self, "Selezione richiesta",
-                                    "Seleziona una pianificazione dalla tabella.")
+            QMessageBox.information(
+                self, "Selezione richiesta", "Seleziona una pianificazione dalla tabella."
+            )
             return
         try:
             current = self.database_service.get_schedule(schedule_id)
@@ -1818,9 +1802,7 @@ class MainWindow(QMainWindow):
             )
             self.load_schedules()
             state = "attivata" if updated["enabled"] else "disattivata"
-            self.schedule_status_label.setText(
-                f"Pianificazione #{schedule_id} {state}."
-            )
+            self.schedule_status_label.setText(f"Pianificazione #{schedule_id} {state}.")
             if self.scheduled_scan_manager is not None and updated["enabled"]:
                 self.scheduled_scan_manager.resume()
         except Exception as exc:
@@ -1830,21 +1812,21 @@ class MainWindow(QMainWindow):
         """Delete the selected recurring scan configuration after validation."""
         schedule_id = self._selected_schedule_id()
         if schedule_id is None:
-            QMessageBox.information(self, "Selezione richiesta",
-                                    "Seleziona una pianificazione dalla tabella.")
+            QMessageBox.information(
+                self, "Selezione richiesta", "Seleziona una pianificazione dalla tabella."
+            )
             return
         answer = QMessageBox.question(
-            self, "Conferma eliminazione",
-            f"Vuoi eliminare definitivamente la pianificazione #{schedule_id}?"
+            self,
+            "Conferma eliminazione",
+            f"Vuoi eliminare definitivamente la pianificazione #{schedule_id}?",
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
         try:
             self.database_service.delete_schedule(schedule_id)
             self.load_schedules()
-            self.schedule_status_label.setText(
-                f"Pianificazione #{schedule_id} eliminata."
-            )
+            self.schedule_status_label.setText(f"Pianificazione #{schedule_id} eliminata.")
         except Exception as exc:
             QMessageBox.warning(self, "Errore eliminazione", str(exc))
 
@@ -1875,13 +1857,10 @@ class MainWindow(QMainWindow):
                         cell.setData(Qt.ItemDataRole.UserRole, schedule["id"])
                     self.schedules_table.setItem(row, column, cell)
             self.schedule_status_label.setText(
-                f"{len(schedules)} pianificazioni registrate. "
-                "Gli orari sono mostrati in UTC."
+                f"{len(schedules)} pianificazioni registrate. Gli orari sono mostrati in UTC."
             )
         except Exception as exc:
-            self.schedule_status_label.setText(
-                f"Errore caricamento pianificazioni: {exc}"
-            )
+            self.schedule_status_label.setText(f"Errore caricamento pianificazioni: {exc}")
 
     def on_scheduled_status_changed(self, message):
         """Display scheduler status updates in the monitoring tab."""
@@ -1898,9 +1877,7 @@ class MainWindow(QMainWindow):
                 f"Scansione pianificata per {domain} con errore: {payload['error']}"
             )
         else:
-            self.schedule_status_label.setText(
-                f"Scansione pianificata completata per {domain}."
-            )
+            self.schedule_status_label.setText(f"Scansione pianificata completata per {domain}.")
 
     def load_history(self):
         """Refresh the scan history table using persisted database records."""
@@ -1926,9 +1903,7 @@ class MainWindow(QMainWindow):
                         )
                     self.history_table.setItem(row, column, cell)
         except Exception as exc:
-            self.status_label.setText(
-                f"Errore caricamento cronologia: {exc}"
-            )
+            self.status_label.setText(f"Errore caricamento cronologia: {exc}")
 
     def show_scan_details(self, row, column):
         """Open a detailed view of the scan selected in the history table."""
@@ -1942,9 +1917,7 @@ class MainWindow(QMainWindow):
         try:
             details = self.database_service.get_scan_details(scan_id)
             if details is None:
-                QMessageBox.information(
-                    self, "Dettagli", "Scansione non trovata."
-                )
+                QMessageBox.information(self, "Dettagli", "Scansione non trovata.")
                 return
 
             content = json.dumps(
@@ -1965,12 +1938,12 @@ class MainWindow(QMainWindow):
                 f"Impossibile caricare i dettagli:\n{exc}",
             )
 
-
     def closeEvent(self, event):
         """Defer window closure while manual or screenshot worker threads remain active."""
         """Rimanda la chiusura finché i worker GUI non hanno terminato."""
         active_threads = [
-            thread for thread in (self.scan_thread, self.screenshot_thread)
+            thread
+            for thread in (self.scan_thread, self.screenshot_thread)
             if thread is not None and thread.isRunning()
         ]
         if active_threads:

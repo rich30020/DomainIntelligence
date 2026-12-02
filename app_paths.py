@@ -1,4 +1,5 @@
 """Resolve runtime resources and writable directories (source run and PyInstaller build)."""
+
 from __future__ import annotations
 
 import os

@@ -1,4 +1,3 @@
-
 """Query HackerTarget public hostsearch observations for a domain."""
 
 import httpx
@@ -18,19 +17,12 @@ class HackerTargetSource:
         """Fetch and normalize public hostsearch results for one domain."""
 
         try:
-
             with httpx.Client(
                 timeout=self.timeout,
                 follow_redirects=False,
-                headers={
-                    "User-Agent": "DomainIntelligence/1.0"
-                }
+                headers={"User-Agent": "DomainIntelligence/1.0"},
             ) as client:
-
-                response = client.get(
-                    self.URL,
-                    params={"q": domain}
-                )
+                response = client.get(self.URL, params={"q": domain})
 
                 response.raise_for_status()
 
@@ -42,7 +34,6 @@ class HackerTargetSource:
                 results = []
 
                 for line in content.splitlines():
-
                     parts = line.split(",", 1)
 
                     if len(parts) != 2:
@@ -50,27 +41,20 @@ class HackerTargetSource:
 
                     hostname, address = parts
 
-                    results.append({
-                        "hostname": hostname.strip().lower(),
-                        "ip": address.strip()
-                    })
+                    results.append({"hostname": hostname.strip().lower(), "ip": address.strip()})
 
                 return {
                     "success": True,
                     "source": self.name,
                     "results": results,
-                    "count": len(results)
+                    "count": len(results),
                 }
 
-        except (
-            httpx.HTTPError,
-            ValueError
-        ) as exc:
-
+        except (httpx.HTTPError, ValueError) as exc:
             return {
                 "success": False,
                 "source": self.name,
                 "results": [],
                 "count": 0,
-                "error": str(exc)
+                "error": str(exc),
             }

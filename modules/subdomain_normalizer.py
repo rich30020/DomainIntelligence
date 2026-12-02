@@ -1,5 +1,5 @@
-
 """Normalize discovered hostnames and enforce the requested parent-domain boundary."""
+
 
 class SubdomainNormalizer:
     """Normalize and deduplicate subdomain candidates from multiple sources."""
@@ -17,9 +17,7 @@ class SubdomainNormalizer:
             hostname = hostname[2:]
 
         try:
-            hostname = hostname.encode(
-                "idna"
-            ).decode("ascii")
+            hostname = hostname.encode("idna").decode("ascii")
         except UnicodeError:
             return None
 
@@ -32,66 +30,40 @@ class SubdomainNormalizer:
             return None
 
         for label in labels:
-
-            if (
-                not label
-                or len(label) > 63
-                or label.startswith("-")
-                or label.endswith("-")
-            ):
+            if not label or len(label) > 63 or label.startswith("-") or label.endswith("-"):
                 return None
 
-            if not all(
-                char.isalnum() or char == "-"
-                for char in label
-            ):
+            if not all(char.isalnum() or char == "-" for char in label):
                 return None
 
         return hostname
 
     @staticmethod
-    def belongs_to_domain(
-        hostname: str,
-        root_domain: str
-    ) -> bool:
+    def belongs_to_domain(hostname: str, root_domain: str) -> bool:
 
-        return (
-            hostname != root_domain
-            and hostname.endswith("." + root_domain)
-        )
+        return hostname != root_domain and hostname.endswith("." + root_domain)
 
-    def process(
-        self,
-        root_domain: str,
-        records: list[dict]
-    ) -> list[dict]:
+    def process(self, root_domain: str, records: list[dict]) -> list[dict]:
 
         normalized = {}
 
         for record in records:
-
-            hostname = self.normalize(
-                record.get("hostname", "")
-            )
+            hostname = self.normalize(record.get("hostname", ""))
 
             if not hostname:
                 continue
 
-            if not self.belongs_to_domain(
-                hostname,
-                root_domain
-            ):
+            if not self.belongs_to_domain(hostname, root_domain):
                 continue
 
             if hostname not in normalized:
-
                 normalized[hostname] = {
                     "hostname": hostname,
                     "sources": [],
                     "ip_addresses": [],
                     "first_seen": None,
                     "last_seen": None,
-                    "status": "not_verified"
+                    "status": "not_verified",
                 }
 
             item = normalized[hostname]
@@ -111,19 +83,12 @@ class SubdomainNormalizer:
 
             if first_seen:
                 item["first_seen"] = (
-                    first_seen
-                    if not item["first_seen"]
-                    else min(item["first_seen"], first_seen)
+                    first_seen if not item["first_seen"] else min(item["first_seen"], first_seen)
                 )
 
             if last_seen:
                 item["last_seen"] = (
-                    last_seen
-                    if not item["last_seen"]
-                    else max(item["last_seen"], last_seen)
+                    last_seen if not item["last_seen"] else max(item["last_seen"], last_seen)
                 )
 
-        return sorted(
-            normalized.values(),
-            key=lambda item: item["hostname"]
-        )
+        return sorted(normalized.values(), key=lambda item: item["hostname"])

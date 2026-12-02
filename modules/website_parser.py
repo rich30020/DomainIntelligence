@@ -20,9 +20,7 @@ class WebsiteParser:
 
         value = value.strip()
 
-        if value.lower().startswith(
-            ("javascript:", "data:", "file:")
-        ):
+        if value.lower().startswith(("javascript:", "data:", "file:")):
             return None
 
         absolute = urljoin(base_url, value)
@@ -37,30 +35,21 @@ class WebsiteParser:
         """Extract normalized title, description, branding, and asset metadata."""
         soup = BeautifulSoup(html, "html.parser")
 
-        title = (
-            soup.title.get_text(" ", strip=True)
-            if soup.title else None
-        )
+        title = soup.title.get_text(" ", strip=True) if soup.title else None
 
         description_tag = soup.find(
             "meta",
             attrs={"name": "description"},
         )
 
-        description = (
-            description_tag.get("content", "").strip()
-            if description_tag else None
-        )
+        description = description_tag.get("content", "").strip() if description_tag else None
 
         site_name_tag = soup.find(
             "meta",
             attrs={"property": "og:site_name"},
         )
 
-        site_name = (
-            site_name_tag.get("content", "").strip()
-            if site_name_tag else None
-        )
+        site_name = site_name_tag.get("content", "").strip() if site_name_tag else None
 
         favicon = None
 
@@ -79,11 +68,13 @@ class WebsiteParser:
         logo_candidates = []
 
         for image in soup.find_all("img"):
-            description_text = " ".join([
-                image.get("alt", ""),
-                image.get("id", ""),
-                " ".join(image.get("class", [])),
-            ]).lower()
+            description_text = " ".join(
+                [
+                    image.get("alt", ""),
+                    image.get("id", ""),
+                    " ".join(image.get("class", [])),
+                ]
+            ).lower()
 
             if "logo" not in description_text:
                 continue
@@ -113,11 +104,7 @@ class WebsiteParser:
             if len(image_references) >= 20:
                 break
 
-        tag_sequence = [
-            tag.name
-            for tag in soup.find_all()
-            if tag.name
-        ][:500]
+        tag_sequence = [tag.name for tag in soup.find_all() if tag.name][:500]
 
         return {
             "title": title,

@@ -1,4 +1,3 @@
-
 """Typed representation of a domain and its collected public metadata."""
 
 from dataclasses import dataclass, field
@@ -20,19 +19,10 @@ class Domain:
     tld: str = ""
     is_valid: bool = False
 
-    rdap_info: dict[str, Any] = field(
-        default_factory=dict
-    )
+    rdap_info: dict[str, Any] = field(default_factory=dict)
 
-    dns_info: dict[str, Any] = field(
-        default_factory=dict
-    )
+    dns_info: dict[str, Any] = field(default_factory=dict)
 
-    certificate_info: dict[str, Any] = field(
-        default_factory=dict
-    )
+    certificate_info: dict[str, Any] = field(default_factory=dict)
 
-    created_at: str = field(
-        default_factory=lambda:
-        datetime.now(UTC).isoformat()
-    )
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())

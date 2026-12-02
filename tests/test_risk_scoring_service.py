@@ -26,16 +26,18 @@ def test_no_ioc_match_is_not_reported_as_safe():
     """Verify expected behavior for no ioc match is not reported as safe.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    result = scan_result_with_threat_data({
-        "total_matches": 0,
-        "results": [
-            {
-                "domain": "example.com",
-                "matched": False,
-                "matches": [],
-            }
-        ],
-    })
+    result = scan_result_with_threat_data(
+        {
+            "total_matches": 0,
+            "results": [
+                {
+                    "domain": "example.com",
+                    "matched": False,
+                    "matches": [],
+                }
+            ],
+        }
+    )
 
     assessment = RiskScoringService().calculate(result)
 
@@ -49,22 +51,24 @@ def test_single_ioc_uses_feed_confidence():
     """Verify expected behavior for single ioc uses feed confidence.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    result = scan_result_with_threat_data({
-        "results": [
-            {
-                "domain": "example.com",
-                "matched": True,
-                "matches": [
-                    {
-                        "indicator": "example.com",
-                        "type": "domain",
-                        "source": "sample-feed",
-                        "confidence": 82,
-                    }
-                ],
-            }
-        ]
-    })
+    result = scan_result_with_threat_data(
+        {
+            "results": [
+                {
+                    "domain": "example.com",
+                    "matched": True,
+                    "matches": [
+                        {
+                            "indicator": "example.com",
+                            "type": "domain",
+                            "source": "sample-feed",
+                            "confidence": 82,
+                        }
+                    ],
+                }
+            ]
+        }
+    )
 
     assessment = RiskScoringService().calculate(result)
 
@@ -77,27 +81,29 @@ def test_distinct_sources_add_small_bonus_and_cap_at_100():
     """Verify expected behavior for distinct sources add small bonus and cap at 100.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    result = scan_result_with_threat_data({
-        "results": [
-            {
-                "domain": "example.com",
-                "matches": [
-                    {
-                        "indicator": "example.com",
-                        "type": "domain",
-                        "source": "feed-a",
-                        "confidence": 98,
-                    },
-                    {
-                        "indicator": "example.com",
-                        "type": "domain",
-                        "source": "feed-b",
-                        "confidence": 95,
-                    },
-                ],
-            }
-        ]
-    })
+    result = scan_result_with_threat_data(
+        {
+            "results": [
+                {
+                    "domain": "example.com",
+                    "matches": [
+                        {
+                            "indicator": "example.com",
+                            "type": "domain",
+                            "source": "feed-a",
+                            "confidence": 98,
+                        },
+                        {
+                            "indicator": "example.com",
+                            "type": "domain",
+                            "source": "feed-b",
+                            "confidence": 95,
+                        },
+                    ],
+                }
+            ]
+        }
+    )
 
     assessment = RiskScoringService().calculate(result)
 
@@ -109,27 +115,29 @@ def test_duplicate_same_indicator_and_source_is_deduplicated():
     """Verify expected behavior for duplicate same indicator and source is deduplicated.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    result = scan_result_with_threat_data({
-        "results": [
-            {
-                "domain": "example.com",
-                "matches": [
-                    {
-                        "indicator": "example.com",
-                        "type": "domain",
-                        "source": "feed-a",
-                        "confidence": 65,
-                    },
-                    {
-                        "indicator": "example.com",
-                        "type": "domain",
-                        "source": "feed-a",
-                        "confidence": 65,
-                    },
-                ],
-            }
-        ]
-    })
+    result = scan_result_with_threat_data(
+        {
+            "results": [
+                {
+                    "domain": "example.com",
+                    "matches": [
+                        {
+                            "indicator": "example.com",
+                            "type": "domain",
+                            "source": "feed-a",
+                            "confidence": 65,
+                        },
+                        {
+                            "indicator": "example.com",
+                            "type": "domain",
+                            "source": "feed-a",
+                            "confidence": 65,
+                        },
+                    ],
+                }
+            ]
+        }
+    )
 
     assessment = RiskScoringService().calculate(result)
 

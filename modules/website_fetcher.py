@@ -34,6 +34,7 @@ class WebsiteFetcher:
     The socket connects directly to an already validated IP. Redirects are
     rejected and response bodies are bounded to keep requests predictable.
     """
+
     MAX_HTML_BYTES = 1_000_000
 
     def __init__(self, timeout: float = 10.0):
@@ -49,9 +50,7 @@ class WebsiteFetcher:
                 type=socket.SOCK_STREAM,
             )
         except socket.gaierror as exc:
-            raise ValueError(
-                f"Impossibile risolvere il dominio: {exc}"
-            ) from exc
+            raise ValueError(f"Impossibile risolvere il dominio: {exc}") from exc
 
         addresses = sorted({item[4][0] for item in answers})
         if not addresses:
@@ -60,9 +59,7 @@ class WebsiteFetcher:
         for address in addresses:
             ip = ipaddress.ip_address(address.split("%", 1)[0])
             if not ip.is_global:
-                raise ValueError(
-                    f"Indirizzo IP non pubblico rifiutato: {address}"
-                )
+                raise ValueError(f"Indirizzo IP non pubblico rifiutato: {address}")
         return addresses
 
     def fetch(self, domain: str) -> dict:
@@ -103,9 +100,7 @@ class WebsiteFetcher:
                 response = connection.getresponse()
 
                 if response.status in (301, 302, 303, 307, 308):
-                    raise ValueError(
-                        "Redirect non seguito per motivi di sicurezza."
-                    )
+                    raise ValueError("Redirect non seguito per motivi di sicurezza.")
                 if response.status < 200 or response.status >= 300:
                     raise ValueError(f"Risposta HTTP non valida: {response.status}")
 

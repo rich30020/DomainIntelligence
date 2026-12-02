@@ -1,4 +1,5 @@
 """Compare local reference screenshots using perceptual image fingerprints."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from pathlib import Path
 @dataclass
 class VisualComparison:
     """Store screenshot similarity metrics and the required interpretation caveat."""
+
     reference_path: str
     candidate_path: str
     similarity_percent: float
@@ -26,6 +28,7 @@ class ScreenshotVisualAnalyzer:
     similarity value. These metrics can guide review but cannot prove cloning,
     phishing, or fraudulent intent.
     """
+
     name = "screenshot_visual_analyzer"
 
     def compare(self, reference_path: str | Path, candidate_path: str | Path) -> VisualComparison:

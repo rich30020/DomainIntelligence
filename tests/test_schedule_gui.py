@@ -4,7 +4,6 @@ These tests protect expected behavior and help detect regressions in the
 Domain Intelligence implementation.
 """
 
-
 from datetime import UTC, datetime
 
 import pytest
@@ -20,11 +19,16 @@ class FakeDatabase:
 
     def create_schedule(self, domain, selected_modules, interval_minutes):
         item = {
-            "id": self.next_id, "name": f"Monitoraggio {domain}",
-            "domain": domain, "selected_modules": selected_modules,
-            "interval_minutes": interval_minutes, "enabled": True,
+            "id": self.next_id,
+            "name": f"Monitoraggio {domain}",
+            "domain": domain,
+            "selected_modules": selected_modules,
+            "interval_minutes": interval_minutes,
+            "enabled": True,
             "next_run_at": datetime.now(UTC).isoformat(),
-            "last_run_at": None, "run_count": 0, "failure_count": 0,
+            "last_run_at": None,
+            "run_count": 0,
+            "failure_count": 0,
         }
         self.items.append(item)
         self.next_id += 1

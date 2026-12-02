@@ -1,4 +1,3 @@
-
 """Thread-pool helper for background tasks with cooperative cancellation."""
 
 from concurrent.futures import ThreadPoolExecutor
@@ -17,8 +16,7 @@ class TaskManager:
     def __init__(self, max_workers: int = 3):
 
         self._executor = ThreadPoolExecutor(
-            max_workers=max_workers,
-            thread_name_prefix="DomainIntel"
+            max_workers=max_workers, thread_name_prefix="DomainIntel"
         )
 
         self._tasks = {}
@@ -35,17 +33,11 @@ class TaskManager:
         cancellation_event = Event()
 
         future = self._executor.submit(
-            function,
-            *args,
-            cancellation_event=cancellation_event,
-            **kwargs
+            function, *args, cancellation_event=cancellation_event, **kwargs
         )
 
         with self._lock:
-            self._tasks[task_id] = {
-                "future": future,
-                "cancellation_event": cancellation_event
-            }
+            self._tasks[task_id] = {"future": future, "cancellation_event": cancellation_event}
 
         return task_id, future, cancellation_event
 
@@ -76,11 +68,7 @@ class TaskManager:
         """Remove completed tasks from the in-memory task registry."""
 
         with self._lock:
-            completed = [
-                task_id
-                for task_id, task in self._tasks.items()
-                if task["future"].done()
-            ]
+            completed = [task_id for task_id, task in self._tasks.items() if task["future"].done()]
 
             for task_id in completed:
                 del self._tasks[task_id]
@@ -92,7 +80,4 @@ class TaskManager:
             for task in self._tasks.values():
                 task["cancellation_event"].set()
 
-        self._executor.shutdown(
-            wait=True,
-            cancel_futures=True
-        )
+        self._executor.shutdown(wait=True, cancel_futures=True)

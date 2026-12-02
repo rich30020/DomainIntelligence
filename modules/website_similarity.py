@@ -26,11 +26,14 @@ class WebsiteSimilarity:
         if not first or not second:
             return 0.0
 
-        return SequenceMatcher(
-            None,
-            str(first).lower().strip(),
-            str(second).lower().strip(),
-        ).ratio() * 100
+        return (
+            SequenceMatcher(
+                None,
+                str(first).lower().strip(),
+                str(second).lower().strip(),
+            ).ratio()
+            * 100
+        )
 
     @staticmethod
     def _reference_name(reference):
@@ -88,16 +91,13 @@ class WebsiteSimilarity:
                 " ".join(tags_b),
             )
 
-        total_weight = sum(
-            self.WEIGHTS[field]
-            for field in comparisons
-        )
+        total_weight = sum(self.WEIGHTS[field] for field in comparisons)
 
         if total_weight:
-            score = sum(
-                comparisons[field] * self.WEIGHTS[field]
-                for field in comparisons
-            ) / total_weight
+            score = (
+                sum(comparisons[field] * self.WEIGHTS[field] for field in comparisons)
+                / total_weight
+            )
         else:
             score = 0.0
 

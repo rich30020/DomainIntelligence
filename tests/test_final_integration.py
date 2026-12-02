@@ -53,9 +53,7 @@ def test_module_error_does_not_stop_following_modules():
     engine.register_module(FailingModule())
     engine.register_module(SuccessfulModule())
 
-    result = engine.run_scan(
-        make_request(modules=["integration_failure", "integration_success"])
-    )
+    result = engine.run_scan(make_request(modules=["integration_failure", "integration_success"]))
 
     assert result.status == "completed"
     assert len(result.results) == 2
@@ -85,9 +83,7 @@ def test_cancellation_stops_before_next_module():
     engine = ScannerEngine()
     engine.register_module(CancellingModule())
     engine.register_module(SuccessfulModule())
-    result = engine.run_scan(
-        make_request(modules=["integration_cancel", "integration_success"])
-    )
+    result = engine.run_scan(make_request(modules=["integration_cancel", "integration_success"]))
 
     assert result.status == "cancelled"
     assert result.results == []

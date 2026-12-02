@@ -1,4 +1,3 @@
-
 """Resolve discovered hostnames to confirm which DNS names currently answer."""
 
 import dns.exception
@@ -21,55 +20,26 @@ class SubdomainVerifier:
         addresses = []
 
         try:
-
             for record_type in ("A", "AAAA"):
-
                 try:
+                    answers = self.resolver.resolve(hostname, record_type)
 
-                    answers = self.resolver.resolve(
-                        hostname,
-                        record_type
-                    )
+                    addresses.extend(str(answer) for answer in answers)
 
-                    addresses.extend(
-                        str(answer)
-                        for answer in answers
-                    )
-
-                except (
-                    dns.resolver.NoAnswer,
-                    dns.resolver.NXDOMAIN
-                ):
+                except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN):
                     continue
 
-                except (
-                    dns.resolver.NoNameservers,
-                    dns.exception.Timeout
-                ):
-                    return {
-                        "hostname": hostname,
-                        "status": "unknown",
-                        "addresses": []
-                    }
+                except (dns.resolver.NoNameservers, dns.exception.Timeout):
+                    return {"hostname": hostname, "status": "unknown", "addresses": []}
 
             if addresses:
-
                 return {
                     "hostname": hostname,
                     "status": "resolved",
-                    "addresses": sorted(set(addresses))
+                    "addresses": sorted(set(addresses)),
                 }
 
-            return {
-                "hostname": hostname,
-                "status": "unresolved",
-                "addresses": []
-            }
+            return {"hostname": hostname, "status": "unresolved", "addresses": []}
 
         except Exception:
-
-            return {
-                "hostname": hostname,
-                "status": "unknown",
-                "addresses": []
-            }
+            return {"hostname": hostname, "status": "unknown", "addresses": []}
