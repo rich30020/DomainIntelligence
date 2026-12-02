@@ -1,7 +1,10 @@
 """Compare two explicitly authorized websites using bounded page metadata."""
 
-import re
+from threading import Event
+from typing import Any
 
+from core.domain_names import to_ascii
+from core.scanner_engine import ScanContext
 from core.scope_manager import ScanMode
 from modules.website_fetcher import WebsiteFetcher
 from modules.website_parser import WebsiteParser
@@ -19,46 +22,20 @@ class WebsiteCloneAnalyzer:
     name = "website_clone_analyzer"
     requires_active = True
 
-    def __init__(self, fetcher=None):
+    def __init__(self, fetcher: WebsiteFetcher | None = None) -> None:
         self.fetcher = fetcher or WebsiteFetcher()
         self.parser = WebsiteParser()
         self.similarity = WebsiteSimilarity()
 
     @staticmethod
-    def _normalize_domain(domain: str) -> str:
+    def _normalize_domain(domain: object) -> str:
         """Normalize a domain value before constructing its HTTPS URL."""
-        if not isinstance(domain, str):
-            raise ValueError("Dominio non valido.")
+        normalized = to_ascii(domain)
+        if normalized is None:
+            raise ValueError("Formato dominio non valido.")
+        return normalized
 
-        domain = domain.strip().lower().rstrip(".")
-
-        try:
-            domain = domain.encode("idna").decode("ascii")
-        except UnicodeError as exc:
-            raise ValueError("Dominio IDN non valido.") from exc
-
-        if len(domain) > 253:
-            raise ValueError("Dominio troppo lungo.")
-
-        labels = domain.split(".")
-
-        if len(labels) < 2:
-            raise ValueError("Dominio non valido.")
-
-        for label in labels:
-            if (
-                not label
-                or len(label) > 63
-                or not re.fullmatch(
-                    r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
-                    label,
-                )
-            ):
-                raise ValueError("Formato dominio non valido.")
-
-        return domain
-
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Compare the authorized original and comparison websites."""
         if context.scope.mode != ScanMode.AUTHORIZED:
             raise PermissionError("Il Website Clone Analyzer richiede uno scope autorizzato.")

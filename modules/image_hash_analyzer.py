@@ -1,9 +1,13 @@
 """Calculate perceptual fingerprints for local image files."""
 
 from pathlib import Path
+from threading import Event
+from typing import Any
 
 import imagehash
 from PIL import Image
+
+from core.scanner_engine import ScanContext
 
 
 class ImageHashAnalyzer:
@@ -32,16 +36,16 @@ class ImageHashAnalyzer:
 
         with Image.open(path) as image:
             image_format = image.format
-            image = image.convert("RGB")
+            rgb = image.convert("RGB")
 
             return {
                 "filename": path.name,
-                "width": image.width,
-                "height": image.height,
+                "width": rgb.width,
+                "height": rgb.height,
                 "format": image_format,
-                "phash": str(imagehash.phash(image)),
-                "ahash": str(imagehash.average_hash(image)),
-                "dhash": str(imagehash.dhash(image)),
+                "phash": str(imagehash.phash(rgb)),
+                "ahash": str(imagehash.average_hash(rgb)),
+                "dhash": str(imagehash.dhash(rgb)),
             }
 
     @staticmethod
@@ -60,7 +64,7 @@ class ImageHashAnalyzer:
             "similarity": round(similarity, 2),
         }
 
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Read the image path from scan metadata and return image fingerprints."""
         if cancellation_event.is_set():
             return {"cancelled": True}

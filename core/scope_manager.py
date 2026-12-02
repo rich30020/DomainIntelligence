@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
+from core.domain_names import canonical, to_ascii
+
 
 class ScanMode(Enum):
     """Distinguish public-data collection from explicitly authorized checks."""
@@ -20,12 +22,14 @@ class ScanScope:
 
     authorized_domains: set[str] = field(default_factory=set)
 
-    def __post_init__(self):
-        self.root_domain = self.root_domain.lower().strip().rstrip(".")
+    def __post_init__(self) -> None:
+        self.root_domain = _normalize(self.root_domain)
+        self.authorized_domains = {_normalize(domain) for domain in self.authorized_domains}
 
-        self.authorized_domains = {
-            domain.lower().strip().rstrip(".") for domain in self.authorized_domains
-        }
+
+def _normalize(domain: str) -> str:
+    """Use the IDNA form when valid, so scope and engine compare the same value."""
+    return to_ascii(domain) or canonical(domain)
 
 
 class ScopeManager:
@@ -43,7 +47,7 @@ class ScopeManager:
     def is_active_allowed(self, domain: str, scope: ScanScope) -> bool:
         """Allow an active check only for an exact authorized hostname."""
 
-        domain = domain.lower().strip().rstrip(".")
+        domain = _normalize(domain)
 
         if scope.mode != ScanMode.AUTHORIZED:
             return False

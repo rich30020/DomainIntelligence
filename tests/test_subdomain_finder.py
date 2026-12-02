@@ -1,22 +1,17 @@
-"""test subdomain finder.
+"""Tests: Subdomain discovery: normalization, sources and DNS verification."""
 
-This file contains test helpers or manual checks for the Domain Intelligence
-application. It is kept separate from the production application startup.
-"""
-
+import threading
+import time
 from threading import Event
 from unittest.mock import Mock
 
 from core import ScanContext, ScanMode, ScanScope
+from modules.sources.base import HostObservation, SourceResult
 from modules.subdomain_finder import SubdomainFinder
 from modules.subdomain_normalizer import SubdomainNormalizer
 
 
 def test_normalize_hostname():
-    """Verify expected behavior for normalize hostname.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     normalizer = SubdomainNormalizer()
 
     result = normalizer.normalize("*.WWW.EXAMPLE.COM.")
@@ -25,20 +20,12 @@ def test_normalize_hostname():
 
 
 def test_reject_invalid_hostname():
-    """Verify expected behavior for reject invalid hostname.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     normalizer = SubdomainNormalizer()
 
     assert normalizer.normalize("invalid hostname") is None
 
 
 def test_domain_boundary():
-    """Verify expected behavior for domain boundary.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     normalizer = SubdomainNormalizer()
 
     assert normalizer.belongs_to_domain("mail.example.com", "example.com")
@@ -47,10 +34,6 @@ def test_domain_boundary():
 
 
 def test_remove_duplicates():
-    """Verify expected behavior for remove duplicates.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     normalizer = SubdomainNormalizer()
 
     records = [
@@ -65,46 +48,107 @@ def test_remove_duplicates():
     assert set(result[0]["sources"]) == {"crtsh", "otx"}
 
 
-def test_subdomain_finder():
-    """Verify expected behavior for subdomain finder.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
-    finder = SubdomainFinder()
-
-    source = Mock()
-    source.name = "test_source"
-
-    source.search.return_value = {
-        "success": True,
-        "count": 2,
-        "subdomains": [],
-        "results": [
-            {"hostname": "www.example.com", "ip": "192.0.2.1"},
-            {"hostname": "mail.example.com", "ip": "192.0.2.2"},
-        ],
-    }
-
-    finder.sources = [source]
-
-    finder.verifier.verify = Mock(
-        side_effect=[
-            {"status": "resolved", "addresses": ["192.0.2.1"]},
-            {"status": "unresolved", "addresses": []},
-        ]
-    )
-
-    context = ScanContext(
+def _context():
+    return ScanContext(
         scan_id="test-id",
         domain="example.com",
         scope=ScanScope(root_domain="example.com", mode=ScanMode.PASSIVE),
         started_at="test",
     )
 
-    result = finder.run(context, Event())
+
+class FakeSource:
+    def __init__(self, name, result=None, error=None):
+        self.name = name
+        self._result = result
+        self._error = error
+
+    def search(self, domain):
+        if self._error:
+            raise self._error
+        return self._result
+
+
+def test_subdomain_finder_merges_sources_and_verifies_dns():
+    source = FakeSource(
+        "test_source",
+        SourceResult(
+            "test_source",
+            [
+                HostObservation("www.example.com", "test_source", ip="192.0.2.1"),
+                HostObservation("mail.example.com", "test_source", ip="192.0.2.2"),
+            ],
+        ),
+    )
+    verifier = Mock()
+    verifier.verify = Mock(
+        side_effect=lambda hostname: {
+            "mail.example.com": {"status": "unresolved", "addresses": []},
+            "www.example.com": {"status": "resolved", "addresses": ["192.0.2.1"]},
+        }[hostname]
+    )
+
+    result = SubdomainFinder(sources=[source], verifier=verifier).run(_context(), Event())
 
     assert result["total_discovered"] == 2
+    assert [item["hostname"] for item in result["subdomains"]] == [
+        "mail.example.com",
+        "www.example.com",
+    ]
+    assert result["subdomains"][1]["status"] == "resolved"
+    assert result["sources"] == [
+        {"source": "test_source", "success": True, "count": 2, "error": None}
+    ]
 
-    assert result["subdomains"][0]["hostname"] == ("mail.example.com")
 
-    assert result["subdomains"][1]["hostname"] == ("www.example.com")
+def test_failing_source_does_not_discard_the_others():
+    good = FakeSource("good", SourceResult("good", [HostObservation("api.example.com", "good")]))
+    broken = FakeSource("broken", error=RuntimeError("boom"))
+    verifier = Mock()
+    verifier.verify = Mock(return_value={"status": "resolved", "addresses": ["192.0.2.9"]})
+
+    result = SubdomainFinder(sources=[broken, good], verifier=verifier).run(_context(), Event())
+
+    assert [item["hostname"] for item in result["subdomains"]] == ["api.example.com"]
+    statuses = {item["source"]: item for item in result["sources"]}
+    assert statuses["broken"]["success"] is False
+    assert "boom" in statuses["broken"]["error"]
+    assert statuses["good"]["success"] is True
+
+
+def test_dns_verification_runs_in_parallel_and_keeps_order():
+    hostnames = [f"h{index:02d}.example.com" for index in range(40)]
+    source = FakeSource("s", SourceResult("s", [HostObservation(name, "s") for name in hostnames]))
+    active = {"now": 0, "max": 0}
+    lock = threading.Lock()
+
+    def slow_verify(hostname):
+        with lock:
+            active["now"] += 1
+            active["max"] = max(active["max"], active["now"])
+        time.sleep(0.02)
+        with lock:
+            active["now"] -= 1
+        return {"status": "resolved", "addresses": [hostname.split(".")[0]]}
+
+    verifier = Mock()
+    verifier.verify = Mock(side_effect=slow_verify)
+
+    result = SubdomainFinder(sources=[source], verifier=verifier).run(_context(), Event())
+
+    assert active["max"] > 1
+    assert [item["ip_addresses"] for item in result["subdomains"]] == [
+        [name.split(".")[0]] for name in hostnames
+    ]
+
+
+def test_cancelled_scan_skips_dns_verification():
+    source = FakeSource("s", SourceResult("s", [HostObservation("a.example.com", "s")]))
+    verifier = Mock()
+    cancelled = Event()
+    cancelled.set()
+
+    result = SubdomainFinder(sources=[source], verifier=verifier).run(_context(), cancelled)
+
+    verifier.verify.assert_not_called()
+    assert result["cancelled"] is True

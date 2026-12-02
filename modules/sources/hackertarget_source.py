@@ -1,60 +1,47 @@
-"""Query HackerTarget public hostsearch observations for a domain."""
+"""Query the public HackerTarget host search for hostnames under a domain."""
+
+import logging
 
 import httpx
 
+from modules.sources.base import HostObservation, HttpSource, SourceResult
 
-class HackerTargetSource:
-    """Retrieve hostname observations from the public HackerTarget Hostsearch API."""
+logger = logging.getLogger(__name__)
+
+
+class HackerTargetSource(HttpSource):
+    """Retrieve ``hostname,ip`` observations from the HackerTarget Hostsearch API."""
 
     name = "hackertarget"
-
+    timeout = 15.0
     URL = "https://api.hackertarget.com/hostsearch/"
 
-    def __init__(self, timeout: float = 15.0):
-        self.timeout = timeout
-
-    def search(self, domain: str) -> dict:
-        """Fetch and normalize public hostsearch results for one domain."""
-
+    def search(self, domain: str) -> SourceResult:
+        """Return hostnames and addresses; quota messages are reported as errors."""
         try:
-            with httpx.Client(
-                timeout=self.timeout,
-                follow_redirects=False,
-                headers={"User-Agent": "DomainIntelligence/1.0"},
-            ) as client:
+            with self._client() as client:
                 response = client.get(self.URL, params={"q": domain})
-
                 response.raise_for_status()
-
                 content = response.text.strip()
+        except httpx.HTTPError as exc:
+            logger.warning("HackerTarget query failed for %s: %s", domain, exc)
+            return self._failure(exc)
 
-                if content.startswith("error") or content.startswith("API count"):
-                    raise ValueError(content)
+        # The API answers with HTTP 200 and a plain-text message when the
+        # free quota is exhausted or the query is rejected.
+        if content.startswith(("error", "API count")):
+            logger.warning("HackerTarget refused the query for %s: %s", domain, content)
+            return SourceResult(source=self.name, error=content)
 
-                results = []
-
-                for line in content.splitlines():
-                    parts = line.split(",", 1)
-
-                    if len(parts) != 2:
-                        continue
-
-                    hostname, address = parts
-
-                    results.append({"hostname": hostname.strip().lower(), "ip": address.strip()})
-
-                return {
-                    "success": True,
-                    "source": self.name,
-                    "results": results,
-                    "count": len(results),
-                }
-
-        except (httpx.HTTPError, ValueError) as exc:
-            return {
-                "success": False,
-                "source": self.name,
-                "results": [],
-                "count": 0,
-                "error": str(exc),
-            }
+        observations = []
+        for line in content.splitlines():
+            hostname, separator, address = line.partition(",")
+            if separator and hostname.strip():
+                observations.append(
+                    HostObservation(
+                        hostname=hostname.strip().lower(),
+                        source=self.name,
+                        ip=address.strip() or None,
+                    )
+                )
+        return SourceResult(source=self.name, observations=observations)

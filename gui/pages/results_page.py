@@ -1,6 +1,7 @@
 """Results page: summary metrics, per-module tables, risk indicator and exports."""
 
 import json
+import logging
 from html import escape
 
 from PySide6.QtCore import Qt, Signal
@@ -41,6 +42,8 @@ from gui.widgets import (
 from gui.widgets.report_view import ReportView, key_value_table
 from services.report_export_service import ReportExportService
 from services.risk_scoring_service import RiskScoringService
+
+logger = logging.getLogger(__name__)
 
 _IMAGE_MODULES = ("image_hash_analyzer", "image_similarity_analyzer", "logo_detector")
 
@@ -265,7 +268,9 @@ class ResultsPage(Page):
 
             if name == "domain_scanner":
                 rdap = data.get("rdap", {}) or {}
-                records = (data.get("dns", {}) or {}).get("records", {}) or {}
+                dns_data = data.get("dns", {}) or {}
+                records = dns_data.get("records", {}) or {}
+                dns_errors = dns_data.get("errors", {}) or {}
                 domain_html.append("<h3>Registrazione (RDAP)</h3>")
                 domain_html.append(
                     key_value_table(
@@ -280,7 +285,14 @@ class ResultsPage(Page):
                 )
                 domain_html.append("<h3>Record DNS</h3>")
                 domain_html.append(
-                    key_value_table([(record, records.get(record, [])) for record in _DNS_RECORDS])
+                    key_value_table(
+                        [
+                            (record, records.get(record, []))
+                            if record not in dns_errors
+                            else (record, f"non verificabile ({dns_errors[record]})")
+                            for record in _DNS_RECORDS
+                        ]
+                    )
                 )
                 detail = (
                     f"RDAP {rdap.get('status', '—')} · "
@@ -425,6 +437,7 @@ class ResultsPage(Page):
         try:
             assessment = self.risk_scoring_service.calculate(result)
         except Exception as exc:
+            logger.exception("Risk scoring failed for scan %s", result.scan_id)
             self.risk_value.setText("—")
             self.risk_badge.set_state("Non disponibile", "neutral")
             self.risk_details.set_report(
@@ -554,6 +567,7 @@ class ResultsPage(Page):
         try:
             exporter(self.last_scan_result, path)
         except Exception as exc:
+            logger.exception("Export to %s failed", path)
             QMessageBox.critical(self, "Esportazione non riuscita", str(exc))
             return
         self.status_message.emit(f"File {extension.upper()} salvato: {path}")

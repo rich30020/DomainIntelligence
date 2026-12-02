@@ -1,34 +1,37 @@
-# Ambiente virtuale
+# Virtual environments
 .venv/
+venv/
 
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 
-# Database
-data/*.db
-data/*.sqlite3
+# Test and coverage reports
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# Log
-logs/*.log
-
-# Screenshot e report generati
-screenshots/*
-reports/*
-
-# Configurazioni riservate
-.env
-config/api_keys.py
-
-# Build
-build/
-dist/
-*.spec
-
-# IDE
-.vscode/
-
-# Database locali
+# Local data created by the application
 data/*.db
 data/*.db-shm
 data/*.db-wal
+data/*.sqlite3
+logs/
+screenshots/
+reports/
+
+# Secrets
+.env
+config/api_keys.py
+
+# Build output (DomainIntelligence.spec is versioned on purpose)
+build/
+dist/
+sbom/
+
+# Editors
+.vscode/
+.idea/

@@ -26,9 +26,10 @@ The core scan data flow is:
 - **ScanScope** states whether the run is passive or explicitly authorized and records the exact hostnames approved for active checks.
 - **ScanContext** gives every module the same scan identifier, normalized domain, scope, start time, and metadata.
 - **ModuleResult** records one module's success, returned data, error, and completion time.
-- **ScanResult** aggregates all module outcomes and the overall scan status.
+- **ScanResult** aggregates all module outcomes and the overall scan status; `error` explains a rejected scan.
+- **AnalysisModule** is the protocol every module implements: a `name` and `run(context, cancellation_event) -> dict`. The returned data must be JSON-serializable because it is stored and exported.
 
-The engine normalizes and validates the domain before executing modules. It validates the scope before constructing the shared context. A missing module is recorded as an unsuccessful module result. Exceptions raised by one module are isolated and recorded so later modules can continue.
+The engine normalizes and validates the domain before executing modules, using `core/domain_names.py` — the single source of truth for hostname rules (IDNA conversion, label syntax, subdomain boundaries) shared by the scope, the modules, the IOC store and the scheduler. Internationalized names such as `café.it` are scanned in their ASCII (`xn--`) form. The requested domain must match the scope root domain exactly, and the scope is validated before constructing the shared context. A missing module is recorded as an unsuccessful module result. Exceptions raised by one module are isolated and recorded so later modules can continue.
 
 Cancellation is cooperative. The engine checks the cancellation event between modules and after a module returns. A long-running module should also inspect the same event during its own work.
 
@@ -55,7 +56,9 @@ The `modules/` package contains focused analyzers rather than one monolithic sca
 - **LogoDetector** is a filename-keyword heuristic; it does not perform visual logo recognition.
 - **ScreenshotVisualAnalyzer** compares local screenshots using perceptual image fingerprints.
 
-The `modules/sources/` package contains adapters for external public-data providers. Provider errors and rate limits should be treated as source-availability limitations, not as proof that a domain is benign or malicious.
+The `modules/sources/` package contains adapters for external public-data providers. Every adapter implements the `SubdomainSource` protocol and returns a `SourceResult` holding `HostObservation` records or the reason the query failed; adapters never raise. HTTP adapters extend `HttpSource`, which accepts an `httpx` transport so tests can simulate responses without network access. Provider errors and rate limits should be treated as source-availability limitations, not as proof that a domain is benign or malicious.
+
+`SubdomainFinder` queries the sources concurrently and resolves the discovered hostnames with a bounded thread pool (20 lookups at a time), keeping the result order deterministic and checking the cancellation event before each lookup. DNS results distinguish `resolved`, `unresolved` (name or record absent) and `unknown` (the resolver did not answer); `DNSAnalyzer` reports unanswered record types in `errors`.
 
 ## 5. Threat intelligence and risk indicator
 
@@ -118,12 +121,20 @@ Signals carry scan completion and failure back to the GUI thread. The worker alw
 - PDF text is escaped before it is passed to ReportLab markup.
 - Structured module output is included as data, not interpreted as markup.
 
-## 9. Suggested reading order
+## 9. Logging and diagnostics
+
+`app_logging.configure_logging()` is called first in `main.py`. It writes to a rotating file (`logs/domain_intelligence.log` in the application data folder, 1 MB × 5 files) and to the console, and installs an exception hook so crashes inside Qt slots are recorded. Modules use `logging.getLogger(__name__)`. Broad `except Exception` handlers exist only at isolation boundaries (a module, a source, an event listener, the scheduler) and always log the traceback.
+
+## 10. Dependencies, licences and SBOM
+
+Dependencies are declared only in `pyproject.toml` (extras: `screenshots`, `build`, `dev`). The CI generates a CycloneDX SBOM from a clean runtime-only environment and `scripts/license_policy.py` fails the build if a component licence is not compatible with the MIT licence. Release builds attach the SBOM and `THIRD_PARTY_NOTICES.md`, and the PyInstaller spec ships every dependency's licence files. See `docs/SBOM.md`.
+
+## 11. Suggested reading order
 
 For a developer new to the codebase, this sequence follows the primary execution path:
 
 1. `main.py`
-2. `core/scanner_engine.py`
+2. `core/scanner_engine.py` and `core/domain_names.py`
 3. `core/scope_manager.py`
 4. `gui/main_window.py`, `gui/scan_worker.py` and `gui/pages/scan_page.py`
 5. `modules/subdomain_finder.py` and `modules/threat_intel_analyzer.py`

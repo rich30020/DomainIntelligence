@@ -168,3 +168,99 @@ def test_theme_can_be_switched_and_restored(app):
     assert LIGHT.window in app.styleSheet()
     apply_theme("dark", app, persist=False)
     assert current() is DARK
+
+
+class FakeHistoryDatabase:
+    def __init__(self):
+        self.details = {
+            "scan_id": "scan-1",
+            "domain": "example.com",
+            "status": "completed",
+            "started_at": "2026-12-02T08:00:00",
+            "completed_at": "2026-12-02T08:00:30",
+            "modules": [{"module_name": "domain_scanner", "success": True, "error": None}],
+            "findings": [
+                {
+                    "finding_type": "subdomain",
+                    "indicator": "api.example.com",
+                    "level": "resolved",
+                    "score": None,
+                    "source": "crtsh",
+                }
+            ],
+        }
+
+    def get_scan_history(self):
+        return [
+            {
+                "scan_id": "scan-1",
+                "domain": "example.com",
+                "status": "completed",
+                "started_at": "2026-12-02T08:00:00",
+                "modules_count": 1,
+                "findings_count": 1,
+            }
+        ]
+
+    def get_scan_details(self, scan_id):
+        return self.details if scan_id == "scan-1" else None
+
+
+def test_history_page_lists_scans_and_opens_details(app, monkeypatch):
+    from gui import scan_details_dialog
+    from gui.pages import HistoryPage
+
+    opened = []
+    monkeypatch.setattr(
+        scan_details_dialog.ScanDetailsDialog, "exec", lambda dialog: opened.append(dialog)
+    )
+    page = HistoryPage(FakeHistoryDatabase())
+    page.load_history()
+
+    assert page.history_table.rowCount() == 1
+    assert page.history_table.item(0, 2).text() == "Completata"
+    page.view.search.setText("nessuna corrispondenza")
+    assert page.history_table.isRowHidden(0)
+    page.view.search.clear()
+
+    page.show_scan_details(0)
+    assert len(opened) == 1
+    tree = opened[0].tree
+    assert tree.topLevelItemCount() > 0
+
+
+@pytest.mark.parametrize(
+    ("url", "host", "confirmed", "title"),
+    [
+        ("", "", True, "Dati mancanti"),
+        ("https://example.com", "example.com", False, "Autorizzazione richiesta"),
+        ("http://example.com", "example.com", True, "URL non valido"),
+        ("https://other.example.com", "example.com", True, "Host non corrispondente"),
+    ],
+)
+def test_screenshot_capture_validates_authorisation(app, monkeypatch, url, host, confirmed, title):
+    from gui.pages import ScreenshotsPage, screenshots_page
+
+    warnings = []
+    monkeypatch.setattr(
+        screenshots_page.QMessageBox, "warning", lambda parent, t, text: warnings.append(t)
+    )
+    page = ScreenshotsPage()
+    page.screenshot_url_input.setText(url)
+    page.screenshot_authorised_host_input.setText(host)
+    page.screenshot_authorisation_check.setChecked(confirmed)
+
+    page.start_screenshot_capture()
+
+    assert warnings == [title]
+    assert not page.is_busy()
+
+
+def test_schedules_page_prefills_domain_only_when_empty(app):
+    from gui.pages import SchedulesPage
+
+    page = SchedulesPage()
+    page.prefill_domain("example.com")
+    page.prefill_domain("other.com")
+    assert page.schedule_domain_input.text() == "example.com"
+    assert SchedulesPage._format_schedule_interval(10080) == "Ogni 7 g"

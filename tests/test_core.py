@@ -1,15 +1,10 @@
-"""Automated tests for test core.
-
-These tests protect the documented behavior of the Domain Intelligence application
-and help detect regressions when implementation details are changed.
-"""
+"""Tests: Scanner engine, scope rules and module progress events."""
 
 from core import (
     ScanMode,
     ScannerEngine,
     ScanRequest,
     ScanScope,
-    TaskManager,
 )
 
 
@@ -26,10 +21,6 @@ class TestModule:
 
 
 def test_scanner_engine():
-    """Verify expected behavior for scanner engine.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     engine = ScannerEngine()
 
     engine.register_module(TestModule())
@@ -46,10 +37,6 @@ def test_scanner_engine():
 
 
 def test_invalid_domain():
-    """Verify expected behavior for invalid domain.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     engine = ScannerEngine()
 
     scope = ScanScope(root_domain="invalid_domain", mode=ScanMode.PASSIVE)
@@ -77,20 +64,3 @@ def test_scanner_engine_reports_module_progress_events():
     assert [name for name, _ in received] == ["scan_started", "module_started", "module_completed"]
     assert {payload["scan_id"] for _, payload in received} == {result.scan_id}
     assert result.error is None
-
-
-def test_task_manager():
-    """Verify expected behavior for task manager.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
-    manager = TaskManager(max_workers=2)
-
-    try:
-        task_id, future, cancellation = manager.submit(lambda cancellation_event: "Task OK")
-
-        assert future.result(timeout=5) == "Task OK"
-        assert manager.get_task(task_id) is not None
-
-    finally:
-        manager.shutdown()

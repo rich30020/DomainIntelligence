@@ -1,13 +1,14 @@
 """Persistence layer for scan history, findings, schedules, and screenshots."""
 
-import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from app_paths import get_writable_dir
+from core.domain_names import is_valid_domain, to_ascii
 from models.db_models import (
     Base,
     FindingRecord,
@@ -26,7 +27,7 @@ class DatabaseService:
     the service easier to exercise with temporary databases in automated tests.
     """
 
-    def __init__(self, database_path=None):
+    def __init__(self, database_path: str | Path | None = None) -> None:
         """Initialize SQLite storage and create any missing ORM tables."""
         if database_path is None:
             database_path = get_writable_dir("data") / "domain_intelligence.db"
@@ -52,7 +53,7 @@ class DatabaseService:
         Base.metadata.create_all(self.engine)
 
     @staticmethod
-    def _json_safe(value):
+    def _json_safe(value: Any) -> Any:
         """Convert nested application values into JSON-serializable primitives.
 
         SQLAlchemy JSON columns cannot store datetimes, paths, dataclasses, or
@@ -86,7 +87,7 @@ class DatabaseService:
         return str(value)
 
     @staticmethod
-    def _get(value, field, default=None):
+    def _get(value: Any, field: str, default: Any = None) -> Any:
         """Read a field from either a dictionary or an object instance."""
         if isinstance(value, dict):
             return value.get(field, default)
@@ -94,7 +95,7 @@ class DatabaseService:
         return getattr(value, field, default)
 
     @staticmethod
-    def _parse_datetime(value):
+    def _parse_datetime(value: Any) -> datetime | None:
         """Convert supported ISO timestamp values to ``datetime`` objects."""
         if value is None:
             return None
@@ -110,7 +111,7 @@ class DatabaseService:
 
         return None
 
-    def _extract_findings(self, scan_id, module_name, data):
+    def _extract_findings(self, scan_id: str, module_name: str, data: Any) -> list[FindingRecord]:
         """Extract searchable finding rows from selected module output formats.
 
         The original module payload is retained in ``details`` so the history
@@ -122,13 +123,13 @@ class DatabaseService:
         findings = []
 
         def add(
-            finding_type,
-            indicator,
-            score=None,
-            level=None,
-            source=None,
-            details=None,
-        ):
+            finding_type: str,
+            indicator: Any,
+            score: Any = None,
+            level: Any = None,
+            source: Any = None,
+            details: Any = None,
+        ) -> None:
             if not indicator:
                 return
 
@@ -203,7 +204,7 @@ class DatabaseService:
 
         return findings
 
-    def save_scan_result(self, scan_result):
+    def save_scan_result(self, scan_result: Any) -> dict[str, Any]:
         """Persist one scan and its module outputs/findings in one transaction.
 
         A duplicate scan identifier is rejected to avoid silently overwriting
@@ -284,7 +285,7 @@ class DatabaseService:
             "modules_saved": len(results),
         }
 
-    def get_scan_history(self, limit=100):
+    def get_scan_history(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return the newest scan summaries, with a defensive result limit."""
         limit = max(1, min(int(limit), 1000))
 
@@ -306,7 +307,7 @@ class DatabaseService:
                 for item in records
             ]
 
-    def get_scan_details(self, scan_id):
+    def get_scan_details(self, scan_id: str) -> dict[str, Any] | None:
         """Return a complete scan, including module outputs and extracted findings."""
         with self.Session() as session:
             record = session.scalar(select(ScanRecord).where(ScanRecord.scan_id == scan_id))
@@ -343,7 +344,7 @@ class DatabaseService:
             }
 
     @staticmethod
-    def _normalize_utc(value):
+    def _normalize_utc(value: Any) -> datetime:
         """Convert a timestamp to naive UTC for consistent SQLite storage."""
         if not isinstance(value, datetime):
             raise ValueError("La data deve essere un oggetto datetime.")
@@ -352,10 +353,10 @@ class DatabaseService:
         return value.astimezone(UTC).replace(tzinfo=None)
 
     @staticmethod
-    def _schedule_to_dict(item):
+    def _schedule_to_dict(item: ScheduledScanRecord) -> dict[str, Any]:
         """Convert a scheduled-scan ORM row to a GUI-friendly dictionary."""
 
-        def iso(value):
+        def iso(value: datetime | None) -> str | None:
             if value is None:
                 return None
             if value.tzinfo is None:
@@ -379,15 +380,12 @@ class DatabaseService:
         }
 
     @staticmethod
-    def _validate_schedule(domain, selected_modules, interval_minutes):
+    def _validate_schedule(
+        domain: object, selected_modules: Any, interval_minutes: Any
+    ) -> tuple[str, list[str], int]:
         """Normalize and validate the target, module list, and interval bounds."""
-        domain = str(domain or "").strip().lower().rstrip(".")
-        pattern = (
-            r"(?=.{1,253}$)"
-            r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-            r"[a-z]{2,63}"
-        )
-        if not re.fullmatch(pattern, domain):
+        normalized = to_ascii(domain)
+        if normalized is None or not is_valid_domain(normalized):
             raise ValueError("Dominio non valido per la pianificazione.")
 
         if isinstance(selected_modules, str):
@@ -406,17 +404,17 @@ class DatabaseService:
             raise ValueError("Intervallo non valido.") from None
         if interval < 15 or interval > 43200:
             raise ValueError("L'intervallo deve essere compreso tra 15 e 43200 minuti.")
-        return domain, modules, interval
+        return normalized, modules, interval
 
     def create_schedule(
         self,
-        domain,
-        selected_modules,
-        interval_minutes,
-        next_run_at=None,
-        name=None,
-        enabled=True,
-    ):
+        domain: str,
+        selected_modules: list[str],
+        interval_minutes: int,
+        next_run_at: datetime | None = None,
+        name: str | None = None,
+        enabled: bool = True,
+    ) -> dict[str, Any]:
         """Create a recurring schedule after validating its domain and cadence."""
         domain, modules, interval = self._validate_schedule(
             domain, selected_modules, interval_minutes
@@ -441,7 +439,7 @@ class DatabaseService:
             session.refresh(record)
             return self._schedule_to_dict(record)
 
-    def get_schedules(self, include_disabled=True):
+    def get_schedules(self, include_disabled: bool = True) -> list[dict[str, Any]]:
         """List saved schedules, optionally including disabled entries."""
         with self.Session() as session:
             statement = select(ScheduledScanRecord).order_by(ScheduledScanRecord.id.desc())
@@ -449,13 +447,13 @@ class DatabaseService:
                 statement = statement.where(ScheduledScanRecord.enabled.is_(True))
             return [self._schedule_to_dict(item) for item in session.scalars(statement).all()]
 
-    def get_schedule(self, schedule_id):
+    def get_schedule(self, schedule_id: int) -> dict[str, Any] | None:
         """Return one schedule by database ID, or ``None`` when absent."""
         with self.Session() as session:
             item = session.get(ScheduledScanRecord, int(schedule_id))
             return self._schedule_to_dict(item) if item else None
 
-    def update_schedule(self, schedule_id, **changes):
+    def update_schedule(self, schedule_id: int, **changes: Any) -> dict[str, Any] | None:
         """Update allowed schedule fields after revalidating the full configuration."""
         allowed = {
             "name",
@@ -496,11 +494,11 @@ class DatabaseService:
             session.refresh(item)
             return self._schedule_to_dict(item)
 
-    def set_schedule_enabled(self, schedule_id, enabled):
+    def set_schedule_enabled(self, schedule_id: int, enabled: bool) -> dict[str, Any] | None:
         """Convenience wrapper for toggling one schedule's enabled state."""
         return self.update_schedule(schedule_id, enabled=enabled)
 
-    def delete_schedule(self, schedule_id):
+    def delete_schedule(self, schedule_id: int) -> bool:
         """Delete one schedule and report whether a record was found."""
         with self.Session() as session:
             item = session.get(ScheduledScanRecord, int(schedule_id))
@@ -510,7 +508,7 @@ class DatabaseService:
             session.commit()
             return True
 
-    def get_due_schedules(self, now=None):
+    def get_due_schedules(self, now: datetime | None = None) -> list[dict[str, Any]]:
         """Return enabled schedules whose next-run timestamp is due."""
         reference = self._normalize_utc(now or datetime.now(UTC))
         with self.Session() as session:
@@ -526,12 +524,12 @@ class DatabaseService:
 
     def mark_schedule_run(
         self,
-        schedule_id,
-        ran_at=None,
-        next_run_at=None,
-        scan_id=None,
-        error=None,
-    ):
+        schedule_id: int,
+        ran_at: datetime | None = None,
+        next_run_at: datetime | None = None,
+        scan_id: str | None = None,
+        error: str | None = None,
+    ) -> dict[str, Any] | None:
         ran = self._normalize_utc(ran_at or datetime.now(UTC))
         with self.Session() as session:
             item = session.get(ScheduledScanRecord, int(schedule_id))
@@ -549,10 +547,12 @@ class DatabaseService:
             session.refresh(item)
             return self._schedule_to_dict(item)
 
-    def save_screenshot_record(self, capture_result, comparison=None):
+    def save_screenshot_record(
+        self, capture_result: Any, comparison: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """Persist screenshot metadata and the local path to the captured image."""
 
-        def get_value(name, default=None):
+        def get_value(name: str, default: Any = None) -> Any:
             if isinstance(capture_result, dict):
                 return capture_result.get(name, default)
             return getattr(capture_result, name, default)
@@ -582,7 +582,9 @@ class DatabaseService:
             session.refresh(record)
             return self._screenshot_to_dict(record)
 
-    def update_screenshot_comparison(self, record_id, comparison):
+    def update_screenshot_comparison(
+        self, record_id: int, comparison: dict[str, Any]
+    ) -> dict[str, Any]:
         """Update comparison metadata on the existing capture record without duplicating it."""
         if not isinstance(comparison, dict):
             raise TypeError("comparison deve essere un dizionario.")
@@ -598,14 +600,14 @@ class DatabaseService:
             session.refresh(item)
             return self._screenshot_to_dict(item)
 
-    def get_screenshot_record(self, record_id):
+    def get_screenshot_record(self, record_id: int) -> dict[str, Any] | None:
         """Return the persisted metadata for one screenshot capture."""
         with self.Session() as session:
             item = session.get(ScreenshotRecord, int(record_id))
             return self._screenshot_to_dict(item) if item is not None else None
 
     @staticmethod
-    def _screenshot_to_dict(item):
+    def _screenshot_to_dict(item: ScreenshotRecord) -> dict[str, Any]:
         """Serialize screenshot history fields for use by GUI widgets."""
         return {
             "id": item.id,
@@ -623,7 +625,7 @@ class DatabaseService:
             "assessment": item.assessment,
         }
 
-    def get_screenshot_history(self, limit=100):
+    def get_screenshot_history(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return the newest screenshot records with a defensive row limit."""
         limit = max(1, min(int(limit), 1000))
         with self.Session() as session:
@@ -632,6 +634,6 @@ class DatabaseService:
             ).all()
             return [self._screenshot_to_dict(item) for item in items]
 
-    def close(self):
+    def close(self) -> None:
         """Dispose the SQLAlchemy engine and release its database connections."""
         self.engine.dispose()

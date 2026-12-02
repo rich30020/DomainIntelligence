@@ -1,8 +1,4 @@
-"""Automated tests for test scheduled scans.
-
-These tests protect expected behavior and help detect regressions in the
-Domain Intelligence implementation.
-"""
+"""Tests: Persistence and timing rules of recurring scans."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -29,9 +25,6 @@ def create_one(db, **kwargs):
 
 
 def test_create_and_get_schedule(db):
-    """Verify expected behavior for create and get schedule.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db, name="Test periodico")
     assert item["id"] > 0
     assert item["domain"] == "example.com"
@@ -42,9 +35,6 @@ def test_create_and_get_schedule(db):
 
 
 def test_schedule_persists_after_service_reopen(tmp_path):
-    """Verify expected behavior for schedule persists after service reopen.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     path = tmp_path / "persistent.db"
     first = DatabaseService(path)
     item = create_one(first)
@@ -56,34 +46,22 @@ def test_schedule_persists_after_service_reopen(tmp_path):
 
 
 def test_validation_rejects_bad_domain(db):
-    """Verify expected behavior for validation rejects bad domain.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     with pytest.raises(ValueError, match="Dominio non valido"):
         create_one(db, domain="https://example.com/path")
 
 
 def test_validation_rejects_empty_modules(db):
-    """Verify expected behavior for validation rejects empty modules.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     with pytest.raises(ValueError, match="almeno un modulo"):
         create_one(db, selected_modules=[])
 
 
 @pytest.mark.parametrize("interval", [0, 14, 43201, "abc"])
 def test_validation_rejects_bad_interval(db, interval):
-    """Verify expected behavior for validation rejects bad interval.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     with pytest.raises(ValueError):
         create_one(db, interval_minutes=interval)
 
 
 def test_update_schedule_fields(db):
-    """Verify expected behavior for update schedule fields.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db)
     updated = db.update_schedule(
         item["id"],
@@ -99,9 +77,6 @@ def test_update_schedule_fields(db):
 
 
 def test_enable_disable_and_filter(db):
-    """Verify expected behavior for enable disable and filter.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db)
     assert len(db.get_schedules(include_disabled=False)) == 1
     db.set_schedule_enabled(item["id"], False)
@@ -110,9 +85,6 @@ def test_enable_disable_and_filter(db):
 
 
 def test_due_schedules_only_returns_enabled_overdue(db):
-    """Verify expected behavior for due schedules only returns enabled overdue.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     due = create_one(db, next_run_at=now - timedelta(minutes=1))
     create_one(db, next_run_at=now + timedelta(minutes=1))
@@ -124,9 +96,6 @@ def test_due_schedules_only_returns_enabled_overdue(db):
 
 
 def test_mark_schedule_run_updates_counters_and_timestamps(db):
-    """Verify expected behavior for mark schedule run updates counters and timestamps.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db)
     ran = datetime(2026, 2, 1, 10, 0, tzinfo=UTC)
     next_run = ran + timedelta(minutes=60)
@@ -150,9 +119,6 @@ def test_mark_schedule_run_updates_counters_and_timestamps(db):
 
 
 def test_delete_schedule(db):
-    """Verify expected behavior for delete schedule.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db)
     assert db.delete_schedule(item["id"]) is True
     assert db.get_schedule(item["id"]) is None
@@ -160,9 +126,6 @@ def test_delete_schedule(db):
 
 
 def test_unknown_update_field_is_rejected(db):
-    """Verify expected behavior for unknown update field is rejected.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
     item = create_one(db)
     with pytest.raises(ValueError, match="non modificabili"):
         db.update_schedule(item["id"], run_count=999)

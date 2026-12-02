@@ -1,6 +1,8 @@
 """Qt worker that runs a scan without blocking the GUI event loop."""
 
+from collections.abc import Iterable
 from threading import Event
+from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -26,13 +28,13 @@ class ScanWorker(QObject):
 
     def __init__(
         self,
-        scanner_engine,
-        domain,
-        selected_modules,
-        image_path=None,
-        comparison_image_path=None,
-        cancellation_event=None,
-    ):
+        scanner_engine: Any,
+        domain: str,
+        selected_modules: Iterable[str],
+        image_path: str | None = None,
+        comparison_image_path: str | None = None,
+        cancellation_event: Event | None = None,
+    ) -> None:
         """Store scan inputs and create a cooperative cancellation token."""
         super().__init__()
         self.scanner_engine = scanner_engine
@@ -41,14 +43,14 @@ class ScanWorker(QObject):
         self.image_path = image_path
         self.comparison_image_path = comparison_image_path
         self.cancellation_event = cancellation_event or Event()
-        self._scan_id = None
+        self._scan_id: str | None = None
 
-    def cancel(self):
+    def cancel(self) -> None:
         """Ask the engine to stop after the module currently running."""
         self.cancellation_event.set()
 
     @Slot()
-    def run(self):
+    def run(self) -> None:
         """Build a passive request, execute it, and always emit ``finished``.
 
         The final signal lets the owning window release worker/thread references
@@ -104,16 +106,16 @@ class ScanWorker(QObject):
 
     # The engine is shared with scheduled scans: only events belonging to the
     # scan started by this worker are forwarded.
-    def _on_scan_started(self, payload):
+    def _on_scan_started(self, payload: dict[str, Any] | None) -> None:
         if self._scan_id is None:
             self._scan_id = (payload or {}).get("scan_id")
 
-    def _on_module_started(self, payload):
+    def _on_module_started(self, payload: dict[str, Any] | None) -> None:
         payload = payload or {}
         if payload.get("scan_id") == self._scan_id:
             self.module_started.emit(str(payload.get("module", "")))
 
-    def _on_module_completed(self, payload):
+    def _on_module_completed(self, payload: dict[str, Any] | None) -> None:
         payload = payload or {}
         if payload.get("scan_id") == self._scan_id:
             self.module_finished.emit(

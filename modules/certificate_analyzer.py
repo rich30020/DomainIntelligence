@@ -3,17 +3,21 @@
 import ipaddress
 import socket
 import ssl
+from typing import Any
 
 
 class CertificateAnalyzer:
     """Inspect certificate metadata without sending application credentials."""
 
-    def __init__(self, timeout: float = 5.0):
+    def __init__(self, timeout: float = 5.0) -> None:
         self.timeout = timeout
 
-    def analyze(self, domain: str) -> dict:
-        """Connect to the hostname and return its presented TLS certificate details."""
+    def analyze(self, domain: str) -> dict[str, Any]:
+        """Connect to the hostname and return its presented TLS certificate details.
 
+        Every resolved address must be globally routable; private, loopback and
+        link-local destinations are refused before any connection is opened.
+        """
         try:
             addresses = socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)
 
@@ -41,6 +45,8 @@ class CertificateAnalyzer:
                 context.wrap_socket(connection, server_hostname=domain) as secure_connection,
             ):
                 certificate = secure_connection.getpeercert()
+                if not certificate:
+                    return {"success": False, "status": "no_certificate"}
 
                 return {
                     "success": True,

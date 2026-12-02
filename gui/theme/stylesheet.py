@@ -160,13 +160,17 @@ QPushButton#primaryButton:disabled {
 }
 QPushButton#dangerButton { color: $danger; }
 QPushButton#dangerButton:hover { background: $danger_subtle; border-color: $danger_border; }
-QPushButton#ghostButton { background: transparent; border: 1px solid transparent; color: $text_secondary; }
+QPushButton#ghostButton {
+    background: transparent; border: 1px solid transparent; color: $text_secondary;
+}
 QPushButton#ghostButton:hover { background: $surface_hover; color: $text; }
 QPushButton#segment {
     background: $surface_alt; color: $text_secondary; border: 1px solid $border_strong;
     border-radius: 8px; padding: 8px 16px;
 }
-QPushButton#segment:checked { background: $accent_subtle; color: $accent; border-color: $accent_border; }
+QPushButton#segment:checked {
+    background: $accent_subtle; color: $accent; border-color: $accent_border;
+}
 
 /* ---------- Tabs ---------- */
 QTabWidget::pane { border: none; border-top: 1px solid $border; top: -1px; }

@@ -1,10 +1,14 @@
 """Coordinate recurring scans while keeping the GUI and database lifecycle safe."""
 
+import logging
 from datetime import UTC, datetime
+from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, Signal, Slot
 
 from gui.scan_worker import ScanWorker
+
+logger = logging.getLogger(__name__)
 
 
 class ScheduledScanManager(QObject):
@@ -20,11 +24,11 @@ class ScheduledScanManager(QObject):
 
     def __init__(
         self,
-        scanner_engine,
-        database_service,
-        check_interval_ms=15000,
-        parent=None,
-    ):
+        scanner_engine: Any,
+        database_service: Any,
+        check_interval_ms: int = 15000,
+        parent: QObject | None = None,
+    ) -> None:
         """Initialize the scheduler timer, service references, and worker state."""
         super().__init__(parent)
         self.scanner_engine = scanner_engine
@@ -33,18 +37,18 @@ class ScheduledScanManager(QObject):
         self.timer.setInterval(max(1000, int(check_interval_ms)))
         self.timer.timeout.connect(self.check_due_schedules)
 
-        self.thread = None
-        self.worker = None
-        self.active_schedule = None
+        self._thread: QThread | None = None
+        self._worker: ScanWorker | None = None
+        self.active_schedule: dict[str, Any] | None = None
         self._paused = False
         self._stopping = False
         self._shutdown_complete = False
 
     @property
-    def is_busy(self):
-        return self.thread is not None and self.thread.isRunning()
+    def is_busy(self) -> bool:
+        return self._thread is not None and self._thread.isRunning()
 
-    def start(self):
+    def start(self) -> None:
         """Start the polling timer used to detect due schedule records."""
         if self._stopping:
             return
@@ -53,12 +57,12 @@ class ScheduledScanManager(QObject):
             self.timer.start()
         self.check_due_schedules()
 
-    def pause(self):
+    def pause(self) -> None:
         """Temporarily suspend dispatch of scheduled scans."""
         self._paused = True
         self.timer.stop()
 
-    def resume(self):
+    def resume(self) -> None:
         """Resume schedule polling after a manual scan has finished."""
         if self._stopping:
             return
@@ -68,7 +72,7 @@ class ScheduledScanManager(QObject):
         self.check_due_schedules()
 
     @Slot()
-    def check_due_schedules(self):
+    def check_due_schedules(self) -> None:
         """Poll the database and dispatch the earliest due schedule if idle."""
         if self._stopping or self._paused or self.is_busy:
             return
@@ -76,6 +80,7 @@ class ScheduledScanManager(QObject):
         try:
             due_items = self.database_service.get_due_schedules()
         except Exception as exc:
+            logger.exception("Could not read due schedules")
             self.status_changed.emit(f"Errore lettura pianificazioni: {exc}")
             return
 
@@ -87,37 +92,38 @@ class ScheduledScanManager(QObject):
         schedule = due_items[0]
         self._start_schedule(schedule)
 
-    def _start_schedule(self, schedule):
+    def _start_schedule(self, schedule: dict[str, Any]) -> None:
         """Create and start a QThread worker for one selected schedule record."""
         self.active_schedule = schedule
         self.status_changed.emit(f"Monitoraggio in esecuzione: {schedule['domain']}")
 
-        self.thread = QThread(self)
-        self.worker = ScanWorker(
+        self._thread = QThread(self)
+        self._worker = ScanWorker(
             self.scanner_engine,
             schedule["domain"],
             schedule["selected_modules"],
         )
-        self.worker.moveToThread(self.thread)
+        self._worker.moveToThread(self._thread)
 
-        self.thread.started.connect(self.worker.run)
-        self.worker.completed.connect(self._on_scan_completed)
-        self.worker.failed.connect(self._on_scan_failed)
-        self.worker.completed.connect(self.thread.quit)
-        self.worker.failed.connect(self.thread.quit)
-        self.thread.finished.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self._on_thread_finished)
-        self.thread.finished.connect(self.thread.deleteLater)
-        self.thread.start()
+        self._thread.started.connect(self._worker.run)
+        self._worker.completed.connect(self._on_scan_completed)
+        self._worker.failed.connect(self._on_scan_failed)
+        self._worker.completed.connect(self._thread.quit)
+        self._worker.failed.connect(self._thread.quit)
+        self._thread.finished.connect(self._worker.deleteLater)
+        self._thread.finished.connect(self._on_thread_finished)
+        self._thread.finished.connect(self._thread.deleteLater)
+        self._thread.start()
 
     @Slot(object)
-    def _on_scan_completed(self, result):
+    def _on_scan_completed(self, result: Any) -> None:
         """Persist a completed run and update its recurring-schedule metadata."""
         schedule = self.active_schedule or {}
         error = None
         try:
             self.database_service.save_scan_result(result)
         except Exception as exc:
+            logger.exception("Could not save scheduled scan result")
             error = f"Salvataggio risultati non riuscito: {exc}"
 
         try:
@@ -128,6 +134,7 @@ class ScheduledScanManager(QObject):
                 error=error,
             )
         except Exception as exc:
+            logger.exception("Could not update schedule after a run")
             error = (
                 f"{error}; " if error else ""
             ) + f"Aggiornamento pianificazione non riuscito: {exc}"
@@ -149,7 +156,7 @@ class ScheduledScanManager(QObject):
             )
 
     @Slot(str)
-    def _on_scan_failed(self, error_message):
+    def _on_scan_failed(self, error_message: str) -> None:
         """Record a failed scheduled run and expose the error through a signal."""
         schedule = self.active_schedule or {}
         error = str(error_message)
@@ -161,6 +168,7 @@ class ScheduledScanManager(QObject):
                 error=error,
             )
         except Exception as exc:
+            logger.exception("Could not record a failed scheduled run")
             error += f"; aggiornamento pianificazione non riuscito: {exc}"
 
         payload = {
@@ -173,10 +181,10 @@ class ScheduledScanManager(QObject):
         self.status_changed.emit(f"Scansione pianificata fallita: {schedule.get('domain', '')}")
 
     @Slot()
-    def _on_thread_finished(self):
+    def _on_thread_finished(self) -> None:
         """Release worker references and resume polling when shutdown is not active."""
-        self.thread = None
-        self.worker = None
+        self._thread = None
+        self._worker = None
         self.active_schedule = None
 
         if not self._stopping and not self._paused:
@@ -184,17 +192,17 @@ class ScheduledScanManager(QObject):
             # scheduled item.
             QTimer.singleShot(250, self.check_due_schedules)
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         """Stop scheduling and wait for any active worker before teardown."""
         self._stopping = True
         self._paused = True
         self.timer.stop()
 
-        if self.thread is not None and self.thread.isRunning():
-            self.thread.quit()
+        if self._thread is not None and self._thread.isRunning():
+            self._thread.quit()
             # Use a bounded wait so application shutdown cannot block indefinitely.
             # Do not mark shutdown as complete while a worker is still running.
-            if not self.thread.wait(30000):
+            if not self._thread.wait(30000):
                 self.status_changed.emit(
                     "Chiusura in attesa: la scansione pianificata non è ancora terminata."
                 )
@@ -206,7 +214,7 @@ class ScheduledScanManager(QObject):
             # main.py closes the database connection.
             QCoreApplication.processEvents()
 
-        self.thread = None
-        self.worker = None
+        self._thread = None
+        self._worker = None
         self.active_schedule = None
         self._shutdown_complete = True

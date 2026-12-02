@@ -9,20 +9,23 @@ import ipaddress
 import socket
 import ssl
 
+from app_info import USER_AGENT
+
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """Connect to a validated IP while preserving hostname SNI and TLS checks."""
 
-    def __init__(self, hostname, address, timeout):
-        super().__init__(hostname, port=443, timeout=timeout, context=ssl.create_default_context())
+    def __init__(self, hostname: str, address: str, timeout: float) -> None:
+        self._tls_context = ssl.create_default_context()
+        super().__init__(hostname, port=443, timeout=timeout, context=self._tls_context)
         self._pinned_address = address
 
-    def connect(self):
+    def connect(self) -> None:
         raw_socket = socket.create_connection(
             (self._pinned_address, self.port),
             self.timeout,
         )
-        self.sock = self._context.wrap_socket(
+        self.sock = self._tls_context.wrap_socket(
             raw_socket,
             server_hostname=self.host,
         )
@@ -52,7 +55,7 @@ class WebsiteFetcher:
         except socket.gaierror as exc:
             raise ValueError(f"Impossibile risolvere il dominio: {exc}") from exc
 
-        addresses = sorted({item[4][0] for item in answers})
+        addresses = sorted({str(item[4][0]) for item in answers})
         if not addresses:
             raise ValueError("Il dominio non ha indirizzi IP.")
 
@@ -92,7 +95,7 @@ class WebsiteFetcher:
                     "/",
                     headers={
                         "Host": domain,
-                        "User-Agent": "DomainIntelligence/1.0",
+                        "User-Agent": USER_AGENT,
                         "Accept": "text/html",
                         "Connection": "close",
                     },

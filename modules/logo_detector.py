@@ -1,6 +1,10 @@
 """Apply filename heuristics to identify image files that may be logos."""
 
 from pathlib import Path
+from threading import Event
+from typing import Any
+
+from core.scanner_engine import ScanContext
 
 
 class LogoDetector:
@@ -39,7 +43,7 @@ class LogoDetector:
             "detection_method": "filename_heuristic",
         }
 
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Run the filename heuristic using the image path in scan metadata."""
         if cancellation_event.is_set():
             return {"cancelled": True}

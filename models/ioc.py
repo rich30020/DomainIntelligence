@@ -20,7 +20,7 @@ class IOC:
     last_seen: str | None = None
     description: str | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Normalize fields and reject incomplete or unsupported indicators."""
         self.indicator = self.indicator.strip().lower()
         self.indicator_type = self.indicator_type.strip().lower()

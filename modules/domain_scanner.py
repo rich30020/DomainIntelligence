@@ -1,12 +1,18 @@
 """Collect public domain registration, DNS, and authorized TLS metadata."""
 
-import re
+import logging
+from threading import Event
+from typing import Any
 
+from core.domain_names import require_domain
+from core.scanner_engine import ScanContext
 from core.scope_manager import ScanMode
 from models.domain import Domain
 from modules.certificate_analyzer import CertificateAnalyzer
 from modules.dns_analyzer import DNSAnalyzer
 from services.rdap_service import RDAPService
+
+logger = logging.getLogger(__name__)
 
 
 class DomainScanner:
@@ -22,46 +28,18 @@ class DomainScanner:
     # operation because the scanner requires explicit authorization for it.
     requires_active = False
 
-    def __init__(self):
+    def __init__(self) -> None:
 
         self.rdap_service = RDAPService()
         self.dns_analyzer = DNSAnalyzer()
         self.certificate_analyzer = CertificateAnalyzer()
 
-    @staticmethod
-    def normalize_domain(domain: str) -> str:
-        """Normalize a hostname, including Unicode labels, to IDNA ASCII."""
-
-        domain = domain.strip().rstrip(".").lower()
-
-        # Convert Unicode domain labels to their ASCII-compatible IDNA form.
-        return domain.encode("idna").decode("ascii")
-
-    @staticmethod
-    def validate_domain(domain: str) -> bool:
-        """Return whether the normalized input is a syntactically valid domain."""
-
-        if not domain or len(domain) > 253:
-            return False
-
-        pattern = (
-            r"^(?=.{1,253}$)"
-            r"(?:[a-z0-9]"
-            r"(?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-            r"[a-z]{2,63}$"
-        )
-
-        return bool(re.fullmatch(pattern, domain))
-
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Collect domain metadata and return it in the module result schema."""
 
         original_domain = context.domain
 
-        domain = self.normalize_domain(original_domain)
-
-        if not self.validate_domain(domain):
-            raise ValueError("Dominio non valido.")
+        domain = require_domain(original_domain)
 
         domain_model = Domain(
             name=original_domain,
@@ -70,7 +48,7 @@ class DomainScanner:
             is_valid=True,
         )
 
-        results = {
+        results: dict[str, Any] = {
             "domain": domain,
             "validation": {"success": True, "normalized": domain},
             "rdap": {},
@@ -87,6 +65,7 @@ class DomainScanner:
             results["rdap"] = self.rdap_service.get_domain_info(domain)
 
         except Exception as exc:
+            logger.exception("RDAP lookup crashed for %s", domain)
             results["rdap"] = {"success": False, "status": "error", "message": str(exc)}
 
         # 2. Collect public DNS records.
@@ -98,6 +77,7 @@ class DomainScanner:
             results["dns"] = self.dns_analyzer.analyze(domain)
 
         except Exception as exc:
+            logger.exception("DNS analysis crashed for %s", domain)
             results["dns"] = {"success": False, "status": "error", "message": str(exc)}
 
         # 3. Inspect TLS only when the declared scope authorizes active checks.

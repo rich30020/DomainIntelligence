@@ -1,0 +1,70 @@
+name: Release
+
+# Publish a release by pushing a version tag, for example:
+#   git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows-build:
+    name: Eseguibile Windows e SBOM
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check that the tag matches app_info.VERSION
+        shell: bash
+        run: |
+          VERSION=$(python -c "import app_info; print(app_info.VERSION)")
+          test "v$VERSION" = "$GITHUB_REF_NAME" || {
+            echo "Il tag $GITHUB_REF_NAME non corrisponde alla versione $VERSION in app_info.py"
+            exit 1
+          }
+
+      - name: Run the test suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest -q
+
+      - name: Generate SBOM and third-party notices from the runtime dependencies
+        shell: bash
+        run: |
+          python -m venv --without-pip .runtime
+          python -m pip --python .runtime/Scripts/python.exe install ".[screenshots]"
+          mkdir -p sbom
+          cyclonedx-py environment .runtime/Scripts/python.exe --pyproject pyproject.toml \
+            --output-reproducible --of JSON -o sbom/domain-intelligence.cdx.json
+          python scripts/license_policy.py sbom/domain-intelligence.cdx.json \
+            --set-version "${GITHUB_REF_NAME#v}" --notices THIRD_PARTY_NOTICES.md
+          cp THIRD_PARTY_NOTICES.md sbom/
+
+      - name: Build the executable
+        run: |
+          python -m pip install -e ".[screenshots,build]"
+          python -m PyInstaller --clean --noconfirm DomainIntelligence.spec
+
+      - name: Package release assets
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/DomainIntelligence/* -DestinationPath "DomainIntelligence-$env:GITHUB_REF_NAME-windows-x64.zip"
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "DomainIntelligence-$GITHUB_REF_NAME-windows-x64.zip" \
+            sbom/domain-intelligence.cdx.json \
+            sbom/THIRD_PARTY_NOTICES.md \
+            --title "Domain Intelligence $GITHUB_REF_NAME" \
+            --generate-notes

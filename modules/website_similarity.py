@@ -1,6 +1,9 @@
 """Compute weighted similarity between normalized website metadata records."""
 
+from collections.abc import Mapping
 from difflib import SequenceMatcher
+from types import MappingProxyType
+from typing import ClassVar
 from urllib.parse import urlparse
 
 
@@ -11,17 +14,20 @@ class WebsiteSimilarity:
     phishing, or fraudulent intent.
     """
 
-    WEIGHTS = {
-        "title": 20,
-        "description": 15,
-        "site_name": 20,
-        "favicon": 15,
-        "logo": 20,
-        "structure": 10,
-    }
+    # Feature weights; they add up to 100 (read-only).
+    WEIGHTS: ClassVar[Mapping[str, int]] = MappingProxyType(
+        {
+            "title": 20,
+            "description": 15,
+            "site_name": 20,
+            "favicon": 15,
+            "logo": 20,
+            "structure": 10,
+        }
+    )
 
     @staticmethod
-    def _text_score(first, second) -> float:
+    def _text_score(first: object, second: object) -> float:
         """Return a normalized text similarity score for two non-empty values."""
         if not first or not second:
             return 0.0
@@ -36,7 +42,7 @@ class WebsiteSimilarity:
         )
 
     @staticmethod
-    def _reference_name(reference):
+    def _reference_name(reference: str | None) -> str | None:
         """Extract a stable comparison token from an asset reference."""
         if not reference:
             return None

@@ -1,5 +1,9 @@
 """Generate bounded lookalike candidates for defensive brand monitoring."""
 
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import ClassVar
+
 
 class SimilarDomainGenerator:
     """Create common typo and visual-confusion variants of a supplied domain.
@@ -10,22 +14,16 @@ class SimilarDomainGenerator:
 
     DEFAULT_TLDS = ("com", "net", "org", "info", "biz")
 
-    CONFUSABLES = {
-        "0": "o",
-        "1": "l",
-        "l": "1",
-        "o": "0",
-        "5": "s",
-        "s": "5",
-        "8": "b",
-        "b": "8",
-    }
+    # Visually confusable character pairs (read-only).
+    CONFUSABLES: ClassVar[Mapping[str, str]] = MappingProxyType(
+        {"0": "o", "1": "l", "l": "1", "o": "0", "5": "s", "s": "5", "8": "b", "b": "8"}
+    )
 
-    def __init__(self, max_candidates: int = 60):
+    def __init__(self, max_candidates: int = 60) -> None:
         self.max_candidates = max(1, max_candidates)
 
     @staticmethod
-    def _split_domain(domain: str):
+    def _split_domain(domain: str) -> tuple[str, str]:
         """Split a normalized domain into its registrable label and suffix."""
         domain = domain.strip().lower().rstrip(".")
         if "." not in domain:
@@ -54,9 +52,9 @@ class SimilarDomainGenerator:
         if not self._valid_label(label):
             raise ValueError("Nome dominio non valido.")
 
-        candidates = {}
+        candidates: dict[str, dict[str, str]] = {}
 
-        def add(candidate_label: str, candidate_tld: str, reason: str):
+        def add(candidate_label: str, candidate_tld: str, reason: str) -> None:
             if len(candidates) >= self.max_candidates:
                 return
 

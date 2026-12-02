@@ -3,4 +3,4 @@
 from models.domain import Domain
 from models.ioc import IOC
 
-__all__ = ["Domain", "IOC"]
+__all__ = ["IOC", "Domain"]

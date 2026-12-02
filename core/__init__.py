@@ -9,17 +9,15 @@ from core.scanner_engine import (
     ScanResult,
 )
 from core.scope_manager import ScanMode, ScanScope, ScopeManager
-from core.task_manager import TaskManager
 
 __all__ = [
     "EventManager",
-    "ScanMode",
-    "ScanScope",
-    "ScopeManager",
-    "TaskManager",
-    "ScannerEngine",
-    "ScanRequest",
-    "ScanContext",
-    "ScanResult",
     "ModuleResult",
+    "ScanContext",
+    "ScanMode",
+    "ScanRequest",
+    "ScanResult",
+    "ScanScope",
+    "ScannerEngine",
+    "ScopeManager",
 ]

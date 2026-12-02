@@ -1,5 +1,9 @@
 """Compare local images using perceptual hash distances."""
 
+from threading import Event
+from typing import Any
+
+from core.scanner_engine import ScanContext
 from modules.image_hash_analyzer import ImageHashAnalyzer
 
 
@@ -9,7 +13,7 @@ class ImageSimilarityAnalyzer:
     name = "image_similarity_analyzer"
     requires_active = False
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.hash_analyzer = ImageHashAnalyzer()
 
     def compare(self, first_path: str, second_path: str) -> dict:
@@ -46,7 +50,7 @@ class ImageSimilarityAnalyzer:
             "similarity_score": score,
         }
 
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Read both image paths from metadata and return comparison metrics."""
         if cancellation_event.is_set():
             return {"cancelled": True}

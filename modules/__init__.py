@@ -12,14 +12,14 @@ from modules.threat_intel_analyzer import ThreatIntelAnalyzer
 from modules.website_clone_analyzer import WebsiteCloneAnalyzer
 
 __all__ = [
-    "DomainScanner",
-    "DNSAnalyzer",
     "CertificateAnalyzer",
-    "SubdomainFinder",
-    "SimilarDomainAnalyzer",
-    "WebsiteCloneAnalyzer",
-    "ThreatIntelAnalyzer",
+    "DNSAnalyzer",
+    "DomainScanner",
     "ImageHashAnalyzer",
     "ImageSimilarityAnalyzer",
     "LogoDetector",
+    "SimilarDomainAnalyzer",
+    "SubdomainFinder",
+    "ThreatIntelAnalyzer",
+    "WebsiteCloneAnalyzer",
 ]

@@ -37,9 +37,10 @@ class ScanDetailsDialog(QDialog):
 
         modules = details.get("modules", []) or []
         findings = details.get("findings", []) or []
+        started, completed = details.get("started_at"), details.get("completed_at")
         meta = label(
-            f"Avviata {format_timestamp(details.get('started_at'))}   ·   "
-            f"Durata {format_duration(details.get('started_at'), details.get('completed_at'))}   ·   "
+            f"Avviata {format_timestamp(started)}   ·   "
+            f"Durata {format_duration(started, completed)}   ·   "
             f"{len(modules)} moduli   ·   {len(findings)} evidenze   ·   "
             f"ID {details.get('scan_id', '—')}",
             "muted",

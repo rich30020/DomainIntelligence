@@ -17,6 +17,7 @@ import socket
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 
@@ -46,7 +47,7 @@ def _resolve_public_host(hostname: str) -> list[str]:
         records = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
         raise ScreenshotSecurityError(f"Impossibile risolvere il dominio: {hostname}") from exc
-    addresses = {record[4][0] for record in records}
+    addresses = {str(record[4][0]) for record in records}
     if not addresses:
         raise ScreenshotSecurityError("Il dominio non ha indirizzi IP risolvibili.")
     for address in addresses:
@@ -115,7 +116,7 @@ def capture_authorised_site(
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     screenshot_path = destination / f"{safe_name}_{stamp}.png"
 
-    def guard_request(route):
+    def guard_request(route: Any) -> None:
         request_url = route.request.url
         parsed = urlsplit(request_url)
         if parsed.scheme.lower() != "https" or not parsed.hostname:

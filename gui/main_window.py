@@ -1,5 +1,7 @@
 """Main window: navigation shell that hosts the pages and coordinates scan workers."""
 
+import logging
+
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QFrame,
@@ -28,6 +30,8 @@ from gui.theme.icons import logo_icon
 from gui.widgets import Badge, Sidebar, label
 from services.report_export_service import ReportExportService
 from services.risk_scoring_service import RiskScoringService
+
+logger = logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
@@ -218,6 +222,7 @@ class MainWindow(QMainWindow):
             try:
                 self.database_service.save_scan_result(result)
             except Exception as exc:
+                logger.exception("Could not save scan %s", result.scan_id)
                 saved = False
                 self._set_header_state("ATTENZIONE", "warning")
                 QMessageBox.warning(
@@ -237,6 +242,7 @@ class MainWindow(QMainWindow):
 
     def on_scan_failed(self, error: str) -> None:
         """Report an error raised before or outside the engine."""
+        logger.error("Scan worker failed: %s", error)
         self.scan_page.fail(error)
         self._set_header_state("ERRORE", "danger")
         self.show_status("Scansione non completata.")

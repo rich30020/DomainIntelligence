@@ -1,11 +1,9 @@
-"""Automated tests for test domain scanner.
-
-These tests protect the documented behavior of the Domain Intelligence application
-and help detect regressions when implementation details are changed.
-"""
+"""Tests: DomainScanner: RDAP, DNS and the authorization gate for TLS checks."""
 
 from threading import Event
 from unittest.mock import Mock
+
+import pytest
 
 from core import (
     ScanMode,
@@ -30,10 +28,6 @@ def create_scanner():
 
 
 def test_domain_scanner():
-    """Verify expected behavior for domain scanner.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     engine = ScannerEngine()
 
     scanner = create_scanner()
@@ -57,33 +51,25 @@ def test_domain_scanner():
     assert data["certificate"]["status"] == "skipped"
 
 
-def test_domain_normalization():
-    """Verify expected behavior for domain normalization.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
+def test_unicode_domain_is_scanned_in_idna_form():
+    engine = ScannerEngine()
+    engine.register_module(create_scanner())
+    scope = ScanScope(root_domain="Café.IT.", mode=ScanMode.PASSIVE)
 
-    scanner = DomainScanner()
+    result = engine.run_scan(ScanRequest(domain="Café.IT.", scope=scope))
 
-    result = scanner.normalize_domain(" EXAMPLE.COM. ")
+    assert result.status == "completed"
+    assert result.results[0].data["domain"] == "xn--caf-dma.it"
 
-    assert result == "example.com"
 
+def test_invalid_domain_is_rejected_by_the_module():
+    context = Mock(domain="invalid_domain")
 
-def test_invalid_domain():
-    """Verify expected behavior for invalid domain.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
-    scanner = DomainScanner()
-
-    assert scanner.validate_domain("invalid_domain") is False
+    with pytest.raises(ValueError):
+        create_scanner().run(context, Event())
 
 
 def test_cancelled_scan():
-    """Verify expected behavior for cancelled scan.
-    Arrange the inputs, execute the operation, and assert its observable result.
-    """
-
     scanner = create_scanner()
 
     event = Event()

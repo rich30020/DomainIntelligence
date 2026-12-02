@@ -1,51 +1,26 @@
 """Normalize discovered hostnames and enforce the requested parent-domain boundary."""
 
+from typing import Any
+
+from core.domain_names import is_subdomain_of, to_ascii
+
 
 class SubdomainNormalizer:
     """Normalize and deduplicate subdomain candidates from multiple sources."""
 
     @staticmethod
-    def normalize(hostname: str) -> str | None:
-        """Return a lowercase IDNA hostname, or ``None`` when the value is invalid."""
-
-        if not isinstance(hostname, str):
-            return None
-
-        hostname = hostname.strip().lower().rstrip(".")
-
-        if hostname.startswith("*."):
-            hostname = hostname[2:]
-
-        try:
-            hostname = hostname.encode("idna").decode("ascii")
-        except UnicodeError:
-            return None
-
-        if len(hostname) > 253:
-            return None
-
-        labels = hostname.split(".")
-
-        if len(labels) < 2:
-            return None
-
-        for label in labels:
-            if not label or len(label) > 63 or label.startswith("-") or label.endswith("-"):
-                return None
-
-            if not all(char.isalnum() or char == "-" for char in label):
-                return None
-
-        return hostname
+    def normalize(hostname: object) -> str | None:
+        """Return a lowercase IDNA hostname (wildcard prefix removed) or ``None``."""
+        return to_ascii(hostname, allow_wildcard=True)
 
     @staticmethod
     def belongs_to_domain(hostname: str, root_domain: str) -> bool:
-
-        return hostname != root_domain and hostname.endswith("." + root_domain)
+        """Return whether ``hostname`` is a subdomain of ``root_domain``."""
+        return is_subdomain_of(hostname, root_domain)
 
     def process(self, root_domain: str, records: list[dict]) -> list[dict]:
 
-        normalized = {}
+        normalized: dict[str, dict[str, Any]] = {}
 
         for record in records:
             hostname = self.normalize(record.get("hostname", ""))

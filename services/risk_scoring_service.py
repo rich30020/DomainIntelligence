@@ -37,7 +37,7 @@ class RiskScoringService:
     ADDITIONAL_SOURCE_BONUS = 5
 
     @staticmethod
-    def _get(value: Any, key: str, default=None):
+    def _get(value: Any, key: str, default: Any = None) -> Any:
         """Read a field from either a dictionary or an object."""
         if isinstance(value, dict):
             return value.get(key, default)

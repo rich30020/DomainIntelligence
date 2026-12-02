@@ -21,7 +21,7 @@ class Base(DeclarativeBase):
     pass
 
 
-def utc_now():
+def utc_now() -> datetime:
     """Return an aware UTC timestamp for consistent persisted time values."""
     return datetime.now(UTC)
 

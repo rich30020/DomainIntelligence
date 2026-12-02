@@ -1,62 +1,47 @@
-"""Query Certificate Transparency search for publicly logged certificate names."""
+"""Query Certificate Transparency logs (crt.sh) for publicly logged certificate names."""
+
+import logging
 
 import httpx
 
+from modules.sources.base import HostObservation, HttpSource, SourceResult
 
-class CRTSHSource:
+logger = logging.getLogger(__name__)
+
+
+class CRTSHSource(HttpSource):
     """Retrieve DNS names from publicly logged Certificate Transparency entries."""
 
     name = "crtsh"
-
+    timeout = 20.0
     URL = "https://crt.sh/"
 
-    def __init__(self, timeout: float = 20.0):
-        self.timeout = timeout
-
-    def search(self, domain: str) -> dict:
-        """Query crt.sh for certificate names associated with the supplied domain."""
-
+    def search(self, domain: str) -> SourceResult:
+        """Return every certificate name under ``domain`` (wildcards removed)."""
         try:
-            with httpx.Client(
-                timeout=self.timeout,
-                follow_redirects=False,
-                headers={"User-Agent": "DomainIntelligence/1.0"},
-            ) as client:
+            with self._client() as client:
                 response = client.get(self.URL, params={"q": f"%.{domain}", "output": "json"})
-
                 response.raise_for_status()
-
                 records = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("crt.sh query failed for %s: %s", domain, exc)
+            return self._failure(exc)
 
-                if not isinstance(records, list):
-                    raise ValueError("Formato risposta CT non valido.")
+        if not isinstance(records, list):
+            return self._failure(ValueError("Formato risposta CT non valido."))
 
-                subdomains = set()
+        names: set[str] = set()
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            for name in str(record.get("name_value", "")).splitlines():
+                name = name.strip().lower().rstrip(".").removeprefix("*.")
+                if name and name != domain:
+                    names.add(name)
 
-                for record in records:
-                    names = record.get("name_value", "")
-
-                    for name in names.splitlines():
-                        name = name.strip().lower().rstrip(".")
-
-                        if name.startswith("*."):
-                            name = name[2:]
-
-                        if name and name != domain:
-                            subdomains.add(name)
-
-                return {
-                    "success": True,
-                    "source": self.name,
-                    "subdomains": sorted(subdomains),
-                    "count": len(subdomains),
-                }
-
-        except (httpx.HTTPError, ValueError, TypeError) as exc:
-            return {
-                "success": False,
-                "source": self.name,
-                "subdomains": [],
-                "count": 0,
-                "error": str(exc),
-            }
+        return SourceResult(
+            source=self.name,
+            observations=[
+                HostObservation(hostname=name, source=self.name) for name in sorted(names)
+            ],
+        )

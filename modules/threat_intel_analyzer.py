@@ -1,5 +1,9 @@
 """Correlate scanned domain names with locally imported IOC records."""
 
+from threading import Event
+from typing import Any
+
+from core.scanner_engine import ScanContext
 from services.threat_intel_store import ThreatIntelStore
 
 
@@ -14,7 +18,7 @@ class ThreatIntelAnalyzer:
     name = "threat_intel_analyzer"
     requires_active = False
 
-    def __init__(self, store=None):
+    def __init__(self, store: ThreatIntelStore | None = None) -> None:
         self.store = store or ThreatIntelStore()
 
     @staticmethod
@@ -30,14 +34,14 @@ class ThreatIntelAnalyzer:
             return "low"
         return "no_match"
 
-    def analyze_domain(self, domain: str) -> dict:
+    def analyze_domain(self, domain: str) -> dict[str, Any]:
         """Return local IOC matches for one normalized domain name."""
         normalized = self.store.normalize_domain(domain)
 
         if not normalized:
             raise ValueError("Dominio da analizzare non valido.")
 
-        matches = []
+        matches: list[dict[str, Any]] = []
 
         for ioc in self.store.get_domain_indicators():
             ioc_domain = ioc.indicator
@@ -56,7 +60,7 @@ class ThreatIntelAnalyzer:
                 )
 
         score = max(
-            (item["confidence"] for item in matches),
+            (int(item["confidence"]) for item in matches),
             default=0,
         )
 
@@ -73,7 +77,7 @@ class ThreatIntelAnalyzer:
             ),
         }
 
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Analyze the root domain and discovered subdomains against local IOCs."""
         if cancellation_event.is_set():
             return {"cancelled": True, "results": []}

@@ -58,10 +58,11 @@ class SettingsPage(Page):
         return card
 
     def _build_data_card(self) -> Card:
-        card = Card("Dati locali", "Database, screenshot e report restano su questo computer")
+        card = Card("Dati locali", "Database, screenshot e log restano su questo computer")
         for caption, folder in (
             ("Database scansioni", "data"),
             ("Screenshot acquisiti", "screenshots"),
+            ("Log dell'applicazione", "logs"),
         ):
             path = get_writable_dir(folder)
             row = QHBoxLayout()

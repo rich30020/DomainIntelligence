@@ -3,6 +3,7 @@
 import csv
 import json
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape
 
 
@@ -15,13 +16,13 @@ class ReportExportService:
     """
 
     @staticmethod
-    def _read(value, key, default=None):
+    def _read(value: Any, key: str, default: Any = None) -> Any:
         if isinstance(value, dict):
             return value.get(key, default)
         return getattr(value, key, default)
 
     @classmethod
-    def _report_data(cls, result):
+    def _report_data(cls, result: Any) -> dict[str, Any]:
         modules = []
         for item in cls._read(result, "results", []) or []:
             data = cls._read(item, "data")
@@ -41,7 +42,7 @@ class ReportExportService:
         }
 
     @staticmethod
-    def _safe_csv_cell(value):
+    def _safe_csv_cell(value: object) -> str:
         """Prefix spreadsheet formula-like values so CSV imports treat them as text.
 
         Leading whitespace (space, tab, CR, LF) is ignored when probing, because
@@ -53,7 +54,7 @@ class ReportExportService:
             return "'" + text
         return text
 
-    def export_csv(self, result, destination):
+    def export_csv(self, result: Any, destination: str | Path) -> Path:
         """Write module outcomes and their structured data to a UTF-8 CSV file."""
         data = self._report_data(result)
         path = Path(destination)
@@ -88,7 +89,7 @@ class ReportExportService:
                 )
         return path
 
-    def export_pdf(self, result, destination):
+    def export_pdf(self, result: Any, destination: str | Path) -> Path:
         """Build a paginated PDF summary with per-module details and caveats."""
         try:
             from reportlab.lib import colors
@@ -97,8 +98,10 @@ class ReportExportService:
             from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
             from reportlab.lib.units import mm
             from reportlab.platypus import (
+                Flowable,
                 KeepTogether,
                 Paragraph,
+                Preformatted,
                 SimpleDocTemplate,
                 Spacer,
                 Table,
@@ -156,7 +159,7 @@ class ReportExportService:
         story.extend([table, Spacer(1, 7 * mm), Paragraph("Dettaglio moduli", styles["Heading2"])])
         for module in data["modules"]:
             outcome = "Completato" if module["success"] else "Non completato"
-            parts = [
+            parts: list[Flowable] = [
                 Paragraph(
                     f"<b>{escape(str(module['module_name']))}</b> — {outcome}", styles["Heading3"]
                 )
@@ -169,8 +172,6 @@ class ReportExportService:
                 payload = json.dumps(module["data"], ensure_ascii=False, indent=2, default=str)
                 # Render JSON as preformatted text rather than Paragraph markup;
                 # arbitrary payload characters must not be interpreted as XML.
-                from reportlab.platypus import Preformatted
-
                 parts.append(Preformatted(payload[:12000], styles["Code"]))
             story.extend([KeepTogether(parts), Spacer(1, 3 * mm)])
         story.append(Spacer(1, 4 * mm))

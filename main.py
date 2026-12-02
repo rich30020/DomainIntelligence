@@ -1,11 +1,13 @@
 """Application entry point wiring the GUI, modules, and shared services."""
 
+import logging
 import sys
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
 from app_info import APP_ID, APP_NAME, AUTHOR, VERSION
+from app_logging import configure_logging
 from app_paths import resource_path
 from core import ScannerEngine
 from gui.main_window import MainWindow
@@ -25,8 +27,10 @@ from services import DatabaseService
 from services.scheduled_scan_manager import ScheduledScanManager
 from services.threat_intel_store import ThreatIntelStore
 
+logger = logging.getLogger(__name__)
 
-def create_scanner_engine(threat_intel_store):
+
+def create_scanner_engine(threat_intel_store: ThreatIntelStore) -> ScannerEngine:
     """Create the scanner and register the modules exposed by the GUI."""
     engine = ScannerEngine()
 
@@ -42,8 +46,11 @@ def create_scanner_engine(threat_intel_store):
     return engine
 
 
-def main():
+def main() -> None:
     """Initialize the desktop application and coordinate service shutdown."""
+    log_file = configure_logging()
+    logger.info("%s %s starting (log file: %s)", APP_NAME, VERSION, log_file)
+
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
@@ -60,9 +67,13 @@ def main():
 
     if feed_path.exists():
         import_result = threat_intel_store.import_csv(str(feed_path))
-        print("Threat Intelligence:", import_result)
+        logger.info(
+            "IOC feed loaded: %s imported, %s rejected",
+            import_result.get("imported"),
+            import_result.get("rejected"),
+        )
     else:
-        print("Feed IOC non trovato:", feed_path)
+        logger.warning("Sample IOC feed not found: %s", feed_path)
 
     scanner_engine = create_scanner_engine(threat_intel_store)
     database_service = DatabaseService()
@@ -89,7 +100,9 @@ def main():
     scheduled_scan_manager.start()
     window.show()
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    logger.info("%s closed with exit code %s", APP_NAME, exit_code)
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

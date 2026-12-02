@@ -1,9 +1,16 @@
 """Enrich generated lookalike candidates using public registration data."""
 
+import logging
+from threading import Event
+from typing import Any
+
+from core.scanner_engine import ScanContext
 from core.scope_manager import ScanMode
 from modules.domain_similarity import DomainSimilarity
 from modules.similar_domain_generator import SimilarDomainGenerator
 from services.rdap_service import RDAPService
+
+logger = logging.getLogger(__name__)
 
 
 class SimilarDomainAnalyzer:
@@ -20,8 +27,8 @@ class SimilarDomainAnalyzer:
         self,
         max_candidates: int = 60,
         max_rdap_lookups: int = 20,
-        rdap_service=None,
-    ):
+        rdap_service: RDAPService | None = None,
+    ) -> None:
         self.generator = SimilarDomainGenerator(max_candidates=max_candidates)
         self.max_rdap_lookups = max(0, max_rdap_lookups)
         self.rdap_service = rdap_service or RDAPService()
@@ -65,13 +72,15 @@ class SimilarDomainAnalyzer:
             }
 
         except Exception as exc:
+            # One failing candidate must not stop the enrichment of the others.
+            logger.exception("RDAP enrichment crashed for %s", domain)
             return {
                 "status": "unknown",
                 "details": None,
                 "error": str(exc),
             }
 
-    def run(self, context, cancellation_event):
+    def run(self, context: ScanContext, cancellation_event: Event) -> dict[str, Any]:
         """Return bounded lookalike candidates with similarity and RDAP context."""
         if context.scope.mode != ScanMode.PASSIVE:
             raise PermissionError(

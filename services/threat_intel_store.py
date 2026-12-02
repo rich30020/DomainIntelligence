@@ -3,7 +3,9 @@
 import csv
 import ipaddress
 from pathlib import Path
+from typing import ClassVar
 
+from core.domain_names import to_ascii
 from models.ioc import IOC
 
 
@@ -14,51 +16,20 @@ class ThreatIntelStore:
     each IOC so later matching and risk scoring can identify independent sources.
     """
 
-    REQUIRED_COLUMNS = {
-        "indicator",
-        "type",
-        "source",
-        "confidence",
-    }
+    REQUIRED_COLUMNS: ClassVar[frozenset[str]] = frozenset(
+        {"indicator", "type", "source", "confidence"}
+    )
 
-    def __init__(self):
-        self.indicators = []
+    def __init__(self) -> None:
+        self.indicators: list[IOC] = []
 
     @staticmethod
-    def normalize_domain(domain: str) -> str | None:
+    def normalize_domain(domain: object) -> str | None:
         """Normalize a hostname to lowercase IDNA ASCII or return ``None``."""
-        if not isinstance(domain, str):
-            return None
-
-        domain = domain.strip().lower().rstrip(".")
-
-        if not domain or "/" in domain or ":" in domain:
-            return None
-
-        try:
-            domain = domain.encode("idna").decode("ascii")
-        except UnicodeError:
-            return None
-
-        if len(domain) > 253:
-            return None
-
-        labels = domain.split(".")
-
-        if len(labels) < 2:
-            return None
-
-        for label in labels:
-            if not label or len(label) > 63 or label.startswith("-") or label.endswith("-"):
-                return None
-
-            if not all(char.isalnum() or char == "-" for char in label):
-                return None
-
-        return domain
+        return to_ascii(domain)
 
     @staticmethod
-    def validate_indicator(indicator: str, indicator_type: str):
+    def validate_indicator(indicator: str, indicator_type: str) -> str:
         """Validate and normalize a domain, IP, hash, or HTTP(S) URL IOC."""
         if indicator_type == "domain":
             normalized = ThreatIntelStore.normalize_domain(indicator)
