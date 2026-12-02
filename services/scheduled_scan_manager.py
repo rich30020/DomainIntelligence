@@ -1,6 +1,6 @@
 """Coordinate recurring scans while keeping the GUI and database lifecycle safe."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, Signal, Slot
 
@@ -127,7 +127,7 @@ class ScheduledScanManager(QObject):
         try:
             self.database_service.mark_schedule_run(
                 schedule["id"],
-                ran_at=datetime.now(timezone.utc),
+                ran_at=datetime.now(UTC),
                 scan_id=getattr(result, "scan_id", None),
                 error=error,
             )
@@ -163,7 +163,7 @@ class ScheduledScanManager(QObject):
         try:
             self.database_service.mark_schedule_run(
                 schedule["id"],
-                ran_at=datetime.now(timezone.utc),
+                ran_at=datetime.now(UTC),
                 error=error,
             )
         except Exception as exc:

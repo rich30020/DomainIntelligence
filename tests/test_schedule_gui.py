@@ -5,9 +5,10 @@ Domain Intelligence implementation.
 """
 
 
-from datetime import datetime, timezone
-from PySide6.QtWidgets import QApplication
+from datetime import UTC, datetime
+
 import pytest
+from PySide6.QtWidgets import QApplication
 
 from gui.main_window import MainWindow
 
@@ -22,7 +23,7 @@ class FakeDatabase:
             "id": self.next_id, "name": f"Monitoraggio {domain}",
             "domain": domain, "selected_modules": selected_modules,
             "interval_minutes": interval_minutes, "enabled": True,
-            "next_run_at": datetime.now(timezone.utc).isoformat(),
+            "next_run_at": datetime.now(UTC).isoformat(),
             "last_run_at": None, "run_count": 0, "failure_count": 0,
         }
         self.items.append(item)

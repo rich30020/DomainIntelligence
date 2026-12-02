@@ -8,10 +8,9 @@ application. It is kept separate from the production application startup.
 from threading import Event
 from unittest.mock import Mock
 
-from core import ScanContext, ScanScope, ScanMode
-
-from modules.subdomain_normalizer import SubdomainNormalizer
+from core import ScanContext, ScanMode, ScanScope
 from modules.subdomain_finder import SubdomainFinder
+from modules.subdomain_normalizer import SubdomainNormalizer
 
 
 def test_normalize_hostname():

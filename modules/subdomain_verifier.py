@@ -1,8 +1,8 @@
 
 """Resolve discovered hostnames to confirm which DNS names currently answer."""
 
-import dns.resolver
 import dns.exception
+import dns.resolver
 
 
 class SubdomainVerifier:
@@ -73,4 +73,3 @@ class SubdomainVerifier:
                 "status": "unknown",
                 "addresses": []
             }
-    

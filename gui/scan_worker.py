@@ -4,7 +4,7 @@ from threading import Event
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from core import ScanRequest, ScanScope, ScanMode
+from core import ScanMode, ScanRequest, ScanScope
 
 
 class ScanWorker(QObject):

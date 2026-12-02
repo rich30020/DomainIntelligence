@@ -1,9 +1,9 @@
 
 """Inspect TLS certificate metadata for explicitly authorized hostnames."""
 
+import ipaddress
 import socket
 import ssl
-import ipaddress
 
 
 class CertificateAnalyzer:
@@ -54,43 +54,38 @@ class CertificateAnalyzer:
             with socket.create_connection(
                 (domain, 443),
                 timeout=self.timeout
-            ) as connection:
+            ) as connection, context.wrap_socket(
+                connection,
+                server_hostname=domain
+            ) as secure_connection:
 
-                with context.wrap_socket(
-                    connection,
-                    server_hostname=domain
-                ) as secure_connection:
+                certificate = secure_connection.getpeercert()
 
-                    certificate = secure_connection.getpeercert()
+                return {
+                    "success": True,
+                    "status": "retrieved",
+                    "subject": certificate.get(
+                        "subject", []
+                    ),
+                    "issuer": certificate.get(
+                        "issuer", []
+                    ),
+                    "not_before": certificate.get(
+                        "notBefore"
+                    ),
+                    "not_after": certificate.get(
+                        "notAfter"
+                    ),
+                    "subject_alt_names": certificate.get(
+                        "subjectAltName", []
+                    ),
+                    "tls_version": secure_connection.version(),
+                    "resolved_addresses": sorted(
+                        set(public_addresses)
+                    )
+                }
 
-                    return {
-                        "success": True,
-                        "status": "retrieved",
-                        "subject": certificate.get(
-                            "subject", []
-                        ),
-                        "issuer": certificate.get(
-                            "issuer", []
-                        ),
-                        "not_before": certificate.get(
-                            "notBefore"
-                        ),
-                        "not_after": certificate.get(
-                            "notAfter"
-                        ),
-                        "subject_alt_names": certificate.get(
-                            "subjectAltName", []
-                        ),
-                        "tls_version": secure_connection.version(),
-                        "resolved_addresses": sorted(
-                            set(public_addresses)
-                        )
-                    }
-
-        except (
-            socket.timeout,
-            TimeoutError
-        ):
+        except TimeoutError:
             return {
                 "success": False,
                 "status": "timeout"

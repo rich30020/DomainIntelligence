@@ -2,7 +2,6 @@
 
 import csv
 import ipaddress
-
 from pathlib import Path
 
 from models.ioc import IOC

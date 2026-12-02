@@ -2,13 +2,11 @@
 """Discover subdomains from public sources, normalize them, and verify DNS."""
 
 from core.scope_manager import ScanMode
-
-from modules.subdomain_normalizer import SubdomainNormalizer
-from modules.subdomain_verifier import SubdomainVerifier
-
 from modules.sources.crtsh_source import CRTSHSource
 from modules.sources.hackertarget_source import HackerTargetSource
 from modules.sources.otx_source import OTXSource
+from modules.subdomain_normalizer import SubdomainNormalizer
+from modules.subdomain_verifier import SubdomainVerifier
 
 
 class SubdomainFinder:

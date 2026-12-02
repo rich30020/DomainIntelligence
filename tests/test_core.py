@@ -6,10 +6,10 @@ and help detect regressions when implementation details are changed.
 
 
 from core import (
+    ScanMode,
     ScannerEngine,
     ScanRequest,
     ScanScope,
-    ScanMode,
     TaskManager,
 )
 

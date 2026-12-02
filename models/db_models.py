@@ -1,8 +1,9 @@
 """SQLAlchemy entities for scans, findings, schedules, and screenshot history."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     Float,
@@ -10,7 +11,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -22,7 +22,7 @@ class Base(DeclarativeBase):
 
 def utc_now():
     """Return an aware UTC timestamp for consistent persisted time values."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class ScanRecord(Base):

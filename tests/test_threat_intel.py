@@ -6,9 +6,9 @@ application. It is kept separate from the production application startup.
 
 from threading import Event
 
-from core import ScanContext, ScanScope, ScanMode
-from services.threat_intel_store import ThreatIntelStore
+from core import ScanContext, ScanMode, ScanScope
 from modules.threat_intel_analyzer import ThreatIntelAnalyzer
+from services.threat_intel_store import ThreatIntelStore
 
 
 def create_test_feed(tmp_path):

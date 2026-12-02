@@ -1,7 +1,7 @@
 """Validated data model for a threat-intelligence indicator (IOC)."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass
@@ -46,4 +46,4 @@ class IOC:
     @staticmethod
     def current_timestamp() -> str:
         """Return the current timestamp as timezone-aware ISO 8601 text."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()

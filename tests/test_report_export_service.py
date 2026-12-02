@@ -5,7 +5,6 @@ and help detect regressions when implementation details are changed.
 """
 
 import csv
-from pathlib import Path
 
 from services.report_export_service import ReportExportService
 

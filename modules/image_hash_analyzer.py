@@ -3,8 +3,8 @@
 
 from pathlib import Path
 
-from PIL import Image
 import imagehash
+from PIL import Image
 
 
 class ImageHashAnalyzer:

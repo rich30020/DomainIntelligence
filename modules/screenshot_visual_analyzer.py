@@ -36,8 +36,8 @@ class ScreenshotVisualAnalyzer:
             raise FileNotFoundError("Entrambi i file screenshot devono esistere.")
 
         try:
-            from PIL import Image
             import imagehash
+            from PIL import Image
         except ImportError as exc:
             raise RuntimeError("Installa Pillow e ImageHash per il confronto visuale.") from exc
 

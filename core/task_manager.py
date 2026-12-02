@@ -1,7 +1,7 @@
 
 """Thread-pool helper for background tasks with cooperative cancellation."""
 
-from concurrent.futures import ThreadPoolExecutor, Future
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event, RLock
 from uuid import uuid4
 

@@ -2,8 +2,8 @@
 """Enrich generated lookalike candidates using public registration data."""
 
 from core.scope_manager import ScanMode
-from modules.similar_domain_generator import SimilarDomainGenerator
 from modules.domain_similarity import DomainSimilarity
+from modules.similar_domain_generator import SimilarDomainGenerator
 from services.rdap_service import RDAPService
 
 

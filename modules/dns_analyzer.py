@@ -1,8 +1,8 @@
 
 """Query selected public DNS record types and normalize resolver responses."""
 
-import dns.resolver
 import dns.exception
+import dns.resolver
 
 
 class DNSAnalyzer:

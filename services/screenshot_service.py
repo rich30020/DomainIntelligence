@@ -11,12 +11,12 @@ credentials, fill forms, or interact with page controls.
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
-from datetime import datetime, timezone
-import re
 
 
 class ScreenshotSecurityError(ValueError):
@@ -105,7 +105,8 @@ def capture_authorised_site(
     hostname = validate_capture_url(url, authorised_hosts)
 
     try:
-        from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+        from playwright.sync_api import sync_playwright
     except ImportError as exc:
         raise RuntimeError(
             "Playwright non è installato. Esegui: pip install playwright"
@@ -114,7 +115,7 @@ def capture_authorised_site(
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^a-zA-Z0-9.-]", "_", hostname)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     screenshot_path = destination / f"{safe_name}_{stamp}.png"
 
     def guard_request(route):
@@ -182,7 +183,7 @@ def capture_authorised_site(
         screenshot_path=str(screenshot_path),
         title=title,
         description=description,
-        captured_at=datetime.now(timezone.utc).isoformat(),
+        captured_at=datetime.now(UTC).isoformat(),
         page_width=int(dimensions["width"]),
         page_height=int(dimensions["height"]),
     )

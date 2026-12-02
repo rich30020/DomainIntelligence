@@ -9,11 +9,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from core import ScanContext, ScanScope, ScanMode
+from core import ScanContext, ScanMode, ScanScope
+from modules.website_clone_analyzer import WebsiteCloneAnalyzer
 from modules.website_parser import WebsiteParser
 from modules.website_similarity import WebsiteSimilarity
-from modules.website_clone_analyzer import WebsiteCloneAnalyzer
-
 
 HTML_A = """
 <html>

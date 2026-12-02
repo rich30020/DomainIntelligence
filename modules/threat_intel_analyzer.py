@@ -1,6 +1,5 @@
 """Correlate scanned domain names with locally imported IOC records."""
 
-from core.scope_manager import ScanMode
 from services.threat_intel_store import ThreatIntelStore
 
 

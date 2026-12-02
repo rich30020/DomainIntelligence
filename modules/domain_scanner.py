@@ -5,10 +5,9 @@ import re
 
 from core.scope_manager import ScanMode
 from models.domain import Domain
-from services.rdap_service import RDAPService
-
-from modules.dns_analyzer import DNSAnalyzer
 from modules.certificate_analyzer import CertificateAnalyzer
+from modules.dns_analyzer import DNSAnalyzer
+from services.rdap_service import RDAPService
 
 
 class DomainScanner:

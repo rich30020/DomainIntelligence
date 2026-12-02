@@ -2,46 +2,40 @@
 
 import json
 import re
-from pathlib import Path
-
-from app_paths import get_writable_dir
-
-from app_paths import get_writable_dir
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import Qt, QThread, QObject, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QFrame,
     QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
-    QPushButton,
+    QMainWindow,
     QMessageBox,
-    QFrame,
-    QCheckBox,
     QProgressBar,
+    QPushButton,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
-    QTextEdit,
-    QHeaderView,
-    QFileDialog,
-    QScrollArea,
-    QGroupBox,
     QTabWidget,
-    QComboBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
+from app_paths import get_writable_dir
 from gui.scan_worker import ScanWorker
-from services.risk_scoring_service import RiskScoringService
-from services.report_export_service import ReportExportService
-from services.screenshot_service import capture_authorised_site
 from modules.screenshot_visual_analyzer import ScreenshotVisualAnalyzer
-
-
+from services.report_export_service import ReportExportService
+from services.risk_scoring_service import RiskScoringService
+from services.screenshot_service import capture_authorised_site
 
 
 class ScreenshotCaptureWorker(QObject):

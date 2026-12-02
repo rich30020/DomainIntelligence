@@ -8,11 +8,9 @@ cooperative cancellation, and emits lifecycle events for the graphical interface
 
 
 import re
-
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Event
-from typing import Any
 from uuid import uuid4
 
 from core.event_manager import EventManager
@@ -48,7 +46,7 @@ class ScanContext:
     metadata: dict = field(
         default_factory=dict
     )
-    
+
 
 
 @dataclass
@@ -66,7 +64,7 @@ class ModuleResult:
 
     completed_at: str = field(
         default_factory=lambda:
-        datetime.now(timezone.utc).isoformat()
+        datetime.now(UTC).isoformat()
     )
 
 
@@ -158,7 +156,7 @@ class ScannerEngine:
         scan_id = str(uuid4())
 
         started_at = datetime.now(
-            timezone.utc
+            UTC
         ).isoformat()
 
         result = ScanResult(
@@ -193,7 +191,7 @@ class ScannerEngine:
                         "Il dominio richiesto non corrisponde "
                         "al dominio autorizzato."
                 )
-                
+
                 raise PermissionError(
                     "Ambito di analisi non valido."
                 )
@@ -335,7 +333,7 @@ class ScannerEngine:
         finally:
 
             result.completed_at = datetime.now(
-                timezone.utc
+                UTC
             ).isoformat()
 
         return result

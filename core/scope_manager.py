@@ -1,8 +1,8 @@
 
 """Represent and validate the authorized scope of a domain assessment."""
 
-from enum import Enum
 from dataclasses import dataclass, field
+from enum import Enum
 
 
 class ScanMode(Enum):

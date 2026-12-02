@@ -9,12 +9,11 @@ from threading import Event
 from unittest.mock import Mock
 
 from core import (
+    ScanMode,
     ScannerEngine,
     ScanRequest,
     ScanScope,
-    ScanMode,
 )
-
 from modules.domain_scanner import DomainScanner
 
 

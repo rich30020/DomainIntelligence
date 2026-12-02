@@ -6,7 +6,7 @@ and help detect regressions when implementation details are changed.
 
 from threading import Event
 
-from core import ScanMode, ScanRequest, ScanScope, ScannerEngine
+from core import ScanMode, ScannerEngine, ScanRequest, ScanScope
 from services.database_service import DatabaseService
 from services.report_export_service import ReportExportService
 

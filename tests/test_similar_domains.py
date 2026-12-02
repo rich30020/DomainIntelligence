@@ -7,10 +7,10 @@ application. It is kept separate from the production application startup.
 from threading import Event
 from unittest.mock import Mock
 
-from core import ScanContext, ScanScope, ScanMode
-from modules.similar_domain_generator import SimilarDomainGenerator
+from core import ScanContext, ScanMode, ScanScope
 from modules.domain_similarity import DomainSimilarity
 from modules.similar_domain_analyzer import SimilarDomainAnalyzer
+from modules.similar_domain_generator import SimilarDomainGenerator
 
 
 def test_generator_creates_candidates():

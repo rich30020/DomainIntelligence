@@ -6,10 +6,8 @@ application. It is kept separate from the production application startup.
 
 from pathlib import Path
 
-from services.threat_intel_store import ThreatIntelStore
 from modules.threat_intel_analyzer import ThreatIntelAnalyzer
-from threading import Event
-
+from services.threat_intel_store import ThreatIntelStore
 
 # Path to the sample test feed
 feed_path = Path("data/threat_intel/sample_iocs.csv")

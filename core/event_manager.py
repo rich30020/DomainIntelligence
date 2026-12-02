@@ -2,8 +2,9 @@
 """Thread-safe in-process event subscription and dispatch."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from threading import RLock
-from typing import Callable, Any
+from typing import Any
 
 
 class EventManager:

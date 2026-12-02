@@ -4,7 +4,6 @@ These tests protect expected behavior and help detect regressions in the
 Domain Intelligence implementation.
 """
 
-from datetime import datetime, timedelta, timezone
 
 import pytest
 from PySide6.QtCore import QCoreApplication

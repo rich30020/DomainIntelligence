@@ -8,7 +8,6 @@ import http.client
 import ipaddress
 import socket
 import ssl
-from urllib.parse import urlsplit
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):

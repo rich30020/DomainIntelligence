@@ -3,26 +3,24 @@
 import sys
 from pathlib import Path
 
-from app_paths import resource_path
 from PySide6.QtWidgets import QApplication
 
-from gui.main_window import MainWindow
+from app_paths import resource_path
 from core import ScannerEngine
-
+from gui.main_window import MainWindow
 from modules import (
     DomainScanner,
-    SubdomainFinder,
-    SimilarDomainAnalyzer,
-    WebsiteCloneAnalyzer,
-    ThreatIntelAnalyzer,
     ImageHashAnalyzer,
     ImageSimilarityAnalyzer,
     LogoDetector,
+    SimilarDomainAnalyzer,
+    SubdomainFinder,
+    ThreatIntelAnalyzer,
+    WebsiteCloneAnalyzer,
 )
-
 from services import DatabaseService
-from services.threat_intel_store import ThreatIntelStore
 from services.scheduled_scan_manager import ScheduledScanManager
+from services.threat_intel_store import ThreatIntelStore
 
 
 def create_scanner_engine(threat_intel_store):

@@ -5,14 +5,12 @@ application. It is kept separate from the production application startup.
 """
 
 from core import (
+    ScanMode,
     ScannerEngine,
     ScanRequest,
     ScanScope,
-    ScanMode,
 )
-
 from modules import WebsiteCloneAnalyzer
-
 
 # ==========================================
 # CONFIGURATION

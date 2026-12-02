@@ -68,6 +68,7 @@ def test_visual_analyzer_compares_local_images(tmp_path):
     Arrange the inputs, execute the operation, and assert its observable result.
     """
     from PIL import Image
+
     from modules.screenshot_visual_analyzer import ScreenshotVisualAnalyzer
 
     first = tmp_path / "first.png"

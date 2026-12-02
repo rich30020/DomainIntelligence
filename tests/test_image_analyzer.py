@@ -7,8 +7,8 @@ and help detect regressions when implementation details are changed.
 from PIL import Image
 
 from modules.image_hash_analyzer import ImageHashAnalyzer
-from modules.logo_detector import LogoDetector
 from modules.image_similarity_analyzer import ImageSimilarityAnalyzer
+from modules.logo_detector import LogoDetector
 
 
 def test_image_hash_analyzer(tmp_path):

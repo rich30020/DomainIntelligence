@@ -1,9 +1,7 @@
 """Persistence layer for scan history, findings, schedules, and screenshots."""
 
-import json
 import re
-
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import create_engine, select
@@ -12,9 +10,9 @@ from sqlalchemy.orm import sessionmaker
 from app_paths import get_writable_dir
 from models.db_models import (
     Base,
-    ScanRecord,
-    ModuleRecord,
     FindingRecord,
+    ModuleRecord,
+    ScanRecord,
     ScheduledScanRecord,
     ScreenshotRecord,
 )
@@ -236,7 +234,7 @@ class DatabaseService:
 
         started_at = self._parse_datetime(
             self._get(scan_result, "started_at")
-        ) or datetime.now(timezone.utc)
+        ) or datetime.now(UTC)
 
         completed_at = self._parse_datetime(
             self._get(scan_result, "completed_at")
@@ -399,8 +397,8 @@ class DatabaseService:
         if not isinstance(value, datetime):
             raise ValueError("La data deve essere un oggetto datetime.")
         if value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+            value = value.replace(tzinfo=UTC)
+        return value.astimezone(UTC).replace(tzinfo=None)
 
     @staticmethod
     def _schedule_to_dict(item):
@@ -409,8 +407,8 @@ class DatabaseService:
             if value is None:
                 return None
             if value.tzinfo is None:
-                value = value.replace(tzinfo=timezone.utc)
-            return value.astimezone(timezone.utc).isoformat()
+                value = value.replace(tzinfo=UTC)
+            return value.astimezone(UTC).isoformat()
 
         return {
             "id": item.id,
@@ -464,7 +462,7 @@ class DatabaseService:
         domain, modules, interval = self._validate_schedule(
             domain, selected_modules, interval_minutes
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         next_run = self._normalize_utc(next_run_at or (now + timedelta(minutes=interval)))
         clean_name = str(name or f"Monitoraggio {domain}").strip()
         if not clean_name or len(clean_name) > 120:
@@ -548,7 +546,7 @@ class DatabaseService:
 
     def get_due_schedules(self, now=None):
         """Return enabled schedules whose next-run timestamp is due."""
-        reference = self._normalize_utc(now or datetime.now(timezone.utc))
+        reference = self._normalize_utc(now or datetime.now(UTC))
         with self.Session() as session:
             statement = (
                 select(ScheduledScanRecord)
@@ -564,7 +562,7 @@ class DatabaseService:
         self, schedule_id, ran_at=None, next_run_at=None,
         scan_id=None, error=None,
     ):
-        ran = self._normalize_utc(ran_at or datetime.now(timezone.utc))
+        ran = self._normalize_utc(ran_at or datetime.now(UTC))
         with self.Session() as session:
             item = session.get(ScheduledScanRecord, int(schedule_id))
             if item is None:
@@ -589,7 +587,7 @@ class DatabaseService:
                 return capture_result.get(name, default)
             return getattr(capture_result, name, default)
 
-        captured_at = self._parse_datetime(get_value("captured_at")) or datetime.now(timezone.utc)
+        captured_at = self._parse_datetime(get_value("captured_at")) or datetime.now(UTC)
         comparison = comparison or {}
         if not isinstance(comparison, dict):
             comparison = self._json_safe(comparison)
