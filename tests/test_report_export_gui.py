@@ -21,10 +21,10 @@ def test_report_export_buttons_exist_and_start_disabled():
 
     window = MainWindow()
     try:
-        assert window.export_pdf_button.text() == "Esporta PDF"
-        assert window.export_csv_button.text() == "Esporta CSV"
-        assert not window.export_pdf_button.isEnabled()
-        assert not window.export_csv_button.isEnabled()
+        assert window.results_page.export_pdf_button.text() == "Esporta PDF"
+        assert window.results_page.export_csv_button.text() == "Esporta CSV"
+        assert not window.results_page.export_pdf_button.isEnabled()
+        assert not window.results_page.export_csv_button.isEnabled()
     finally:
         window.close()
         window.deleteLater()
