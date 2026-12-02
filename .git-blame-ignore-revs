@@ -1,0 +1,6 @@
+# Commit di sola formattazione, esclusi da git blame.
+# GitHub li legge automaticamente; in locale:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: formatta il codice con ruff format
+4fee40291778f55487bd16157b95b09ff6326a2e
