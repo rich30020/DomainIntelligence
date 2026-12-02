@@ -58,10 +58,7 @@ class ScopeManager:
         if scope.mode != ScanMode.AUTHORIZED:
             return False
 
-        if domain in scope.authorized_domains:
-            return True
-
-        return False
+        return domain in scope.authorized_domains
 
     def validate_scope(self, scope: ScanScope) -> bool:
         """Validate that the scope contains a root domain and is internally consistent."""

@@ -13,7 +13,7 @@ def test_screenshot_tab_is_available():
     """Verify expected behavior for screenshot tab is available.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])  # keep a live QApplication
     window = MainWindow()
     labels = [
         window.results_tabs.tabText(i)
