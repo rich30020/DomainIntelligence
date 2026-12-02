@@ -71,6 +71,9 @@ class ScanResult:
     started_at: str | None = None
     completed_at: str | None = None
 
+    # Human-readable reason when ``status`` is "failed" (invalid domain, scope, ...).
+    error: str | None = None
+
 
 class ScannerEngine:
     """Coordinate validation, scope enforcement, module execution, and events.
@@ -237,6 +240,7 @@ class ScannerEngine:
 
         except Exception as exc:
             result.status = "failed"
+            result.error = str(exc)
 
             self.events.emit("scan_error", {"scan_id": scan_id, "error": str(exc)})
 

@@ -59,6 +59,24 @@ def test_invalid_domain():
     result = engine.run_scan(request)
 
     assert result.status == "failed"
+    assert result.error == "Il dominio inserito non è valido."
+
+
+def test_scanner_engine_reports_module_progress_events():
+    """Each executed module emits a start and a completion event with the scan ID."""
+
+    engine = ScannerEngine()
+    engine.register_module(TestModule())
+    received = []
+    for name in ("scan_started", "module_started", "module_completed"):
+        engine.events.subscribe(name, lambda payload, name=name: received.append((name, payload)))
+
+    scope = ScanScope(root_domain="example.com", mode=ScanMode.PASSIVE)
+    result = engine.run_scan(ScanRequest(domain="example.com", scope=scope))
+
+    assert [name for name, _ in received] == ["scan_started", "module_started", "module_completed"]
+    assert {payload["scan_id"] for _, payload in received} == {result.scan_id}
+    assert result.error is None
 
 
 def test_task_manager():
