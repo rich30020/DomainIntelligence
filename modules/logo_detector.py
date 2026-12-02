@@ -1,4 +1,3 @@
-
 """Apply filename heuristics to identify image files that may be logos."""
 
 from pathlib import Path
@@ -10,6 +9,7 @@ class LogoDetector:
     This lightweight heuristic does not inspect image pixels or perform
     machine-learning-based visual logo recognition.
     """
+
     name = "logo_detector"
     requires_active = False
 
@@ -26,17 +26,11 @@ class LogoDetector:
         path = Path(image_path)
 
         if not path.exists() or not path.is_file():
-            raise FileNotFoundError(
-                f"Immagine non trovata: {image_path}"
-            )
+            raise FileNotFoundError(f"Immagine non trovata: {image_path}")
 
         filename = path.stem.lower()
 
-        keyword_matches = [
-            keyword
-            for keyword in self.KEYWORDS
-            if keyword in filename
-        ]
+        keyword_matches = [keyword for keyword in self.KEYWORDS if keyword in filename]
 
         return {
             "filename": path.name,

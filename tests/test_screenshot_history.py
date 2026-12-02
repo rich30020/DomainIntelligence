@@ -4,7 +4,7 @@ These tests protect expected behavior and help detect regressions in the
 Domain Intelligence implementation.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from services.database_service import DatabaseService
 
@@ -20,7 +20,7 @@ def test_save_and_read_screenshot_history(tmp_path):
         "screenshot_path": str(tmp_path / "example.png"),
         "title": "Example Domain",
         "description": "Example description",
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": datetime.now(UTC).isoformat(),
         "page_width": 1440,
         "page_height": 1200,
     }

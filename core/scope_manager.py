@@ -1,12 +1,12 @@
-
 """Represent and validate the authorized scope of a domain assessment."""
 
-from enum import Enum
 from dataclasses import dataclass, field
+from enum import Enum
 
 
 class ScanMode(Enum):
     """Distinguish public-data collection from explicitly authorized checks."""
+
     PASSIVE = "passive"
     AUTHORIZED = "authorized"
 
@@ -18,16 +18,13 @@ class ScanScope:
     root_domain: str
     mode: ScanMode = ScanMode.PASSIVE
 
-    authorized_domains: set[str] = field(
-        default_factory=set
-    )
+    authorized_domains: set[str] = field(default_factory=set)
 
     def __post_init__(self):
         self.root_domain = self.root_domain.lower().strip().rstrip(".")
 
         self.authorized_domains = {
-            domain.lower().strip().rstrip(".")
-            for domain in self.authorized_domains
+            domain.lower().strip().rstrip(".") for domain in self.authorized_domains
         }
 
 
@@ -41,16 +38,9 @@ class ScopeManager:
 
     def is_passive_allowed(self, scope: ScanScope) -> bool:
         """Check whether passive analysis is permitted for this scope."""
-        return scope.mode in (
-            ScanMode.PASSIVE,
-            ScanMode.AUTHORIZED
-        )
+        return scope.mode in (ScanMode.PASSIVE, ScanMode.AUTHORIZED)
 
-    def is_active_allowed(
-        self,
-        domain: str,
-        scope: ScanScope
-    ) -> bool:
+    def is_active_allowed(self, domain: str, scope: ScanScope) -> bool:
         """Allow an active check only for an exact authorized hostname."""
 
         domain = domain.lower().strip().rstrip(".")
@@ -58,10 +48,7 @@ class ScopeManager:
         if scope.mode != ScanMode.AUTHORIZED:
             return False
 
-        if domain in scope.authorized_domains:
-            return True
-
-        return False
+        return domain in scope.authorized_domains
 
     def validate_scope(self, scope: ScanScope) -> bool:
         """Validate that the scope contains a root domain and is internally consistent."""

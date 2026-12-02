@@ -84,11 +84,27 @@ The website analysis path is guarded by explicit authorization and network restr
 
 These controls reduce common request-forgery and DNS-rebinding risks. They do not constitute a complete security certification or replace a review of the runtime environment.
 
-## 7. GUI threading and scheduled work
+## 7. Graphical interface
 
-`MainWindow` owns the widgets and translates user actions into service calls. Long-running scan operations are handled by `ScanWorker` in a `QThread`, so network lookups and analysis do not block the Qt event loop.
+The interface is split into small packages:
 
-Signals carry scan completion and failure back to the GUI thread. The worker always emits its `finished` signal so the window can release thread references and restore controls.
+| Package | Responsibility |
+|---|---|
+| `gui/theme/` | Colour palettes (dark and light), the generated Qt stylesheet, SVG icons and runtime theme switching. Widgets never hard-code colours. |
+| `gui/widgets/` | Reusable components: sidebar, cards, badges, banners, metric cards, toggle switch, module cards, filterable data tables and themed report views. |
+| `gui/pages/` | One page per sidebar entry (new scan, results, history, schedules, screenshots, settings). Each page owns its widgets and its page-specific actions. |
+| `gui/presentation.py` | Module catalogue (display names, icons, groups) and formatting of statuses, dates and durations. |
+| `gui/main_window.py` | Navigation shell and cross-page workflow: runs scans, saves results, updates results and history. |
+
+`main.py` applies the saved theme before the window is created; the choice is stored with `QSettings`.
+
+### Threading and progress
+
+Long-running scan operations are handled by `ScanWorker` in a `QThread`, so network lookups and analysis do not block the Qt event loop. The worker subscribes to the engine's `scan_started`, `module_started` and `module_completed` events, forwards only the events of its own scan as Qt signals, and unsubscribes when the scan ends. The scan page uses them to show module-by-module progress; the final `ScanResult` is then used to reconcile every row (completed, failed, skipped or cancelled).
+
+Cancellation is requested through the worker's event and is cooperative, as described in section 2. When the engine rejects a request, `ScanResult.error` carries the reason shown to the user.
+
+Signals carry scan completion and failure back to the GUI thread. The worker always emits its `finished` signal so the window can release thread references and restore controls. Closing the window while a scan or screenshot capture is running is deferred until the worker stops.
 
 `ScheduledScanManager` polls for due schedule records with a Qt timer and runs at most one scheduled scan at a time. Manual scans can pause scheduled dispatch. During shutdown, the timer is stopped and the active worker is given an opportunity to finish before the database is closed.
 
@@ -109,7 +125,7 @@ For a developer new to the codebase, this sequence follows the primary execution
 1. `main.py`
 2. `core/scanner_engine.py`
 3. `core/scope_manager.py`
-4. `gui/main_window.py` and `gui/scan_worker.py`
+4. `gui/main_window.py`, `gui/scan_worker.py` and `gui/pages/scan_page.py`
 5. `modules/subdomain_finder.py` and `modules/threat_intel_analyzer.py`
 6. `services/database_service.py`
 7. `services/risk_scoring_service.py`

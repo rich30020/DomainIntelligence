@@ -1,11 +1,13 @@
 """Generate bounded lookalike candidates for defensive brand monitoring."""
 
+
 class SimilarDomainGenerator:
     """Create common typo and visual-confusion variants of a supplied domain.
 
     Candidates are leads for subsequent passive enrichment. Their generation
     does not establish ownership, registration, abuse, or malicious intent.
     """
+
     DEFAULT_TLDS = ("com", "net", "org", "info", "biz")
 
     CONFUSABLES = {
@@ -74,7 +76,7 @@ class SimilarDomainGenerator:
 
         # 1. Remove one character to model a common typing omission.
         for index in range(len(label)):
-            variant = label[:index] + label[index + 1:]
+            variant = label[:index] + label[index + 1 :]
             add(variant, original_tld, "character_omission")
 
         # 2. Duplicate one character to model an accidental repeated keystroke.
@@ -98,7 +100,7 @@ class SimilarDomainGenerator:
         for index, char in enumerate(label):
             replacement = self.CONFUSABLES.get(char)
             if replacement:
-                variant = label[:index] + replacement + label[index + 1:]
+                variant = label[:index] + replacement + label[index + 1 :]
                 add(variant, original_tld, "confusable_character")
 
         # 5. Insert a hyphen to model a common formatting variation.

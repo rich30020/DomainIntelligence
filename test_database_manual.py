@@ -4,12 +4,11 @@ This file contains test helpers or manual checks for the Domain Intelligence
 application. It is kept separate from the production application startup.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
 from services.database_service import DatabaseService
-
 
 # Unique identifier for this test run
 scan_id = str(uuid4())
@@ -19,7 +18,7 @@ subdomain_result = SimpleNamespace(
     module_name="subdomain_finder",
     success=True,
     error=None,
-    completed_at=datetime.now(timezone.utc),
+    completed_at=datetime.now(UTC),
     data={
         "subdomains": [
             {
@@ -37,7 +36,7 @@ threat_result = SimpleNamespace(
     module_name="threat_intel_analyzer",
     success=True,
     error=None,
-    completed_at=datetime.now(timezone.utc),
+    completed_at=datetime.now(UTC),
     data={
         "results": [
             {
@@ -61,8 +60,8 @@ scan = SimpleNamespace(
     scan_id=scan_id,
     domain="example.test",
     status="completed",
-    started_at=datetime.now(timezone.utc),
-    completed_at=datetime.now(timezone.utc),
+    started_at=datetime.now(UTC),
+    completed_at=datetime.now(UTC),
     results=[
         subdomain_result,
         threat_result,

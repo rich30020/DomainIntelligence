@@ -1,9 +1,7 @@
 """Persistence layer for scan history, findings, schedules, and screenshots."""
 
-import json
 import re
-
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import create_engine, select
@@ -12,9 +10,9 @@ from sqlalchemy.orm import sessionmaker
 from app_paths import get_writable_dir
 from models.db_models import (
     Base,
-    ScanRecord,
-    ModuleRecord,
     FindingRecord,
+    ModuleRecord,
+    ScanRecord,
     ScheduledScanRecord,
     ScreenshotRecord,
 )
@@ -31,10 +29,7 @@ class DatabaseService:
     def __init__(self, database_path=None):
         """Initialize SQLite storage and create any missing ORM tables."""
         if database_path is None:
-            database_path = (
-                get_writable_dir("data")
-                / "domain_intelligence.db"
-            )
+            database_path = get_writable_dir("data") / "domain_intelligence.db"
 
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(
@@ -42,10 +37,7 @@ class DatabaseService:
             exist_ok=True,
         )
 
-        database_url = (
-            "sqlite:///"
-            + self.database_path.resolve().as_posix()
-        )
+        database_url = "sqlite:///" + self.database_path.resolve().as_posix()
 
         self.engine = create_engine(
             database_url,
@@ -83,22 +75,13 @@ class DatabaseService:
             return DatabaseService._json_safe(value.value)
 
         if hasattr(value, "__dataclass_fields__"):
-            return {
-                key: DatabaseService._json_safe(item)
-                for key, item in vars(value).items()
-            }
+            return {key: DatabaseService._json_safe(item) for key, item in vars(value).items()}
 
         if isinstance(value, dict):
-            return {
-                str(key): DatabaseService._json_safe(item)
-                for key, item in value.items()
-            }
+            return {str(key): DatabaseService._json_safe(item) for key, item in value.items()}
 
         if isinstance(value, (list, tuple, set)):
-            return [
-                DatabaseService._json_safe(item)
-                for item in value
-            ]
+            return [DatabaseService._json_safe(item) for item in value]
 
         return str(value)
 
@@ -188,11 +171,13 @@ class DatabaseService:
         elif module_name == "threat_intel_analyzer":
             for item in data.get("results", []):
                 if item.get("matched"):
-                    sources = sorted({
-                        match.get("source", "")
-                        for match in item.get("matches", [])
-                        if match.get("source")
-                    })
+                    sources = sorted(
+                        {
+                            match.get("source", "")
+                            for match in item.get("matches", [])
+                            if match.get("source")
+                        }
+                    )
 
                     add(
                         finding_type="threat_intel_match",
@@ -234,27 +219,17 @@ class DatabaseService:
         if not domain:
             raise ValueError("Dominio della scansione mancante.")
 
-        started_at = self._parse_datetime(
-            self._get(scan_result, "started_at")
-        ) or datetime.now(timezone.utc)
+        started_at = self._parse_datetime(self._get(scan_result, "started_at")) or datetime.now(UTC)
 
-        completed_at = self._parse_datetime(
-            self._get(scan_result, "completed_at")
-        )
+        completed_at = self._parse_datetime(self._get(scan_result, "completed_at"))
 
         results = self._get(scan_result, "results", []) or []
 
         with self.Session() as session:
-            existing = session.scalar(
-                select(ScanRecord).where(
-                    ScanRecord.scan_id == scan_id
-                )
-            )
+            existing = session.scalar(select(ScanRecord).where(ScanRecord.scan_id == scan_id))
 
             if existing:
-                raise ValueError(
-                    f"La scansione {scan_id} è già presente."
-                )
+                raise ValueError(f"La scansione {scan_id} è già presente.")
 
             record = ScanRecord(
                 scan_id=scan_id,
@@ -280,21 +255,14 @@ class DatabaseService:
                     "unknown",
                 )
 
-                data = self._json_safe(
-                    self._get(module_result, "data")
-                )
+                data = self._json_safe(self._get(module_result, "data"))
 
                 module_record = ModuleRecord(
                     scan_id=scan_id,
                     module_name=module_name,
-                    success=bool(
-                        self._get(module_result, "success", False)
-                    ),
+                    success=bool(self._get(module_result, "success", False)),
                     error=self._get(module_result, "error"),
-                    completed_at=str(
-                        self._get(module_result, "completed_at")
-                        or ""
-                    ) or None,
+                    completed_at=str(self._get(module_result, "completed_at") or "") or None,
                     data=data,
                 )
 
@@ -322,9 +290,7 @@ class DatabaseService:
 
         with self.Session() as session:
             records = session.scalars(
-                select(ScanRecord)
-                .order_by(ScanRecord.id.desc())
-                .limit(limit)
+                select(ScanRecord).order_by(ScanRecord.id.desc()).limit(limit)
             ).all()
 
             return [
@@ -332,14 +298,8 @@ class DatabaseService:
                     "scan_id": item.scan_id,
                     "domain": item.domain,
                     "status": item.status,
-                    "started_at": (
-                        item.started_at.isoformat()
-                        if item.started_at else None
-                    ),
-                    "completed_at": (
-                        item.completed_at.isoformat()
-                        if item.completed_at else None
-                    ),
+                    "started_at": (item.started_at.isoformat() if item.started_at else None),
+                    "completed_at": (item.completed_at.isoformat() if item.completed_at else None),
                     "modules_count": len(item.modules),
                     "findings_count": len(item.findings),
                 }
@@ -349,11 +309,7 @@ class DatabaseService:
     def get_scan_details(self, scan_id):
         """Return a complete scan, including module outputs and extracted findings."""
         with self.Session() as session:
-            record = session.scalar(
-                select(ScanRecord).where(
-                    ScanRecord.scan_id == scan_id
-                )
-            )
+            record = session.scalar(select(ScanRecord).where(ScanRecord.scan_id == scan_id))
 
             if record is None:
                 return None
@@ -362,14 +318,8 @@ class DatabaseService:
                 "scan_id": record.scan_id,
                 "domain": record.domain,
                 "status": record.status,
-                "started_at": (
-                    record.started_at.isoformat()
-                    if record.started_at else None
-                ),
-                "completed_at": (
-                    record.completed_at.isoformat()
-                    if record.completed_at else None
-                ),
+                "started_at": (record.started_at.isoformat() if record.started_at else None),
+                "completed_at": (record.completed_at.isoformat() if record.completed_at else None),
                 "modules": [
                     {
                         "module_name": item.module_name,
@@ -392,25 +342,25 @@ class DatabaseService:
                 ],
             }
 
-
     @staticmethod
     def _normalize_utc(value):
         """Convert a timestamp to naive UTC for consistent SQLite storage."""
         if not isinstance(value, datetime):
             raise ValueError("La data deve essere un oggetto datetime.")
         if value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+            value = value.replace(tzinfo=UTC)
+        return value.astimezone(UTC).replace(tzinfo=None)
 
     @staticmethod
     def _schedule_to_dict(item):
         """Convert a scheduled-scan ORM row to a GUI-friendly dictionary."""
+
         def iso(value):
             if value is None:
                 return None
             if value.tzinfo is None:
-                value = value.replace(tzinfo=timezone.utc)
-            return value.astimezone(timezone.utc).isoformat()
+                value = value.replace(tzinfo=UTC)
+            return value.astimezone(UTC).isoformat()
 
         return {
             "id": item.id,
@@ -442,7 +392,9 @@ class DatabaseService:
 
         if isinstance(selected_modules, str):
             raise ValueError("selected_modules deve essere una lista di moduli.")
-        modules = sorted({str(value).strip() for value in (selected_modules or []) if str(value).strip()})
+        modules = sorted(
+            {str(value).strip() for value in (selected_modules or []) if str(value).strip()}
+        )
         if not modules:
             raise ValueError("Seleziona almeno un modulo.")
         if any(len(value) > 100 for value in modules):
@@ -457,14 +409,19 @@ class DatabaseService:
         return domain, modules, interval
 
     def create_schedule(
-        self, domain, selected_modules, interval_minutes,
-        next_run_at=None, name=None, enabled=True,
+        self,
+        domain,
+        selected_modules,
+        interval_minutes,
+        next_run_at=None,
+        name=None,
+        enabled=True,
     ):
         """Create a recurring schedule after validating its domain and cadence."""
         domain, modules, interval = self._validate_schedule(
             domain, selected_modules, interval_minutes
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         next_run = self._normalize_utc(next_run_at or (now + timedelta(minutes=interval)))
         clean_name = str(name or f"Monitoraggio {domain}").strip()
         if not clean_name or len(clean_name) > 120:
@@ -500,7 +457,14 @@ class DatabaseService:
 
     def update_schedule(self, schedule_id, **changes):
         """Update allowed schedule fields after revalidating the full configuration."""
-        allowed = {"name", "domain", "selected_modules", "interval_minutes", "enabled", "next_run_at"}
+        allowed = {
+            "name",
+            "domain",
+            "selected_modules",
+            "interval_minutes",
+            "enabled",
+            "next_run_at",
+        }
         unknown = set(changes) - allowed
         if unknown:
             raise ValueError(f"Campi non modificabili: {', '.join(sorted(unknown))}")
@@ -548,7 +512,7 @@ class DatabaseService:
 
     def get_due_schedules(self, now=None):
         """Return enabled schedules whose next-run timestamp is due."""
-        reference = self._normalize_utc(now or datetime.now(timezone.utc))
+        reference = self._normalize_utc(now or datetime.now(UTC))
         with self.Session() as session:
             statement = (
                 select(ScheduledScanRecord)
@@ -561,10 +525,14 @@ class DatabaseService:
             return [self._schedule_to_dict(item) for item in session.scalars(statement).all()]
 
     def mark_schedule_run(
-        self, schedule_id, ran_at=None, next_run_at=None,
-        scan_id=None, error=None,
+        self,
+        schedule_id,
+        ran_at=None,
+        next_run_at=None,
+        scan_id=None,
+        error=None,
     ):
-        ran = self._normalize_utc(ran_at or datetime.now(timezone.utc))
+        ran = self._normalize_utc(ran_at or datetime.now(UTC))
         with self.Session() as session:
             item = session.get(ScheduledScanRecord, int(schedule_id))
             if item is None:
@@ -581,15 +549,15 @@ class DatabaseService:
             session.refresh(item)
             return self._schedule_to_dict(item)
 
-
     def save_screenshot_record(self, capture_result, comparison=None):
         """Persist screenshot metadata and the local path to the captured image."""
+
         def get_value(name, default=None):
             if isinstance(capture_result, dict):
                 return capture_result.get(name, default)
             return getattr(capture_result, name, default)
 
-        captured_at = self._parse_datetime(get_value("captured_at")) or datetime.now(timezone.utc)
+        captured_at = self._parse_datetime(get_value("captured_at")) or datetime.now(UTC)
         comparison = comparison or {}
         if not isinstance(comparison, dict):
             comparison = self._json_safe(comparison)
@@ -613,7 +581,6 @@ class DatabaseService:
             session.commit()
             session.refresh(record)
             return self._screenshot_to_dict(record)
-
 
     def update_screenshot_comparison(self, record_id, comparison):
         """Update comparison metadata on the existing capture record without duplicating it."""
@@ -661,9 +628,7 @@ class DatabaseService:
         limit = max(1, min(int(limit), 1000))
         with self.Session() as session:
             items = session.scalars(
-                select(ScreenshotRecord)
-                .order_by(ScreenshotRecord.id.desc())
-                .limit(limit)
+                select(ScreenshotRecord).order_by(ScreenshotRecord.id.desc()).limit(limit)
             ).all()
             return [self._screenshot_to_dict(item) for item in items]
 

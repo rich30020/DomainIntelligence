@@ -1,14 +1,12 @@
-
 """Collect public domain registration, DNS, and authorized TLS metadata."""
 
 import re
 
 from core.scope_manager import ScanMode
 from models.domain import Domain
-from services.rdap_service import RDAPService
-
-from modules.dns_analyzer import DNSAnalyzer
 from modules.certificate_analyzer import CertificateAnalyzer
+from modules.dns_analyzer import DNSAnalyzer
+from services.rdap_service import RDAPService
 
 
 class DomainScanner:
@@ -60,9 +58,7 @@ class DomainScanner:
 
         original_domain = context.domain
 
-        domain = self.normalize_domain(
-            original_domain
-        )
+        domain = self.normalize_domain(original_domain)
 
         if not self.validate_domain(domain):
             raise ValueError("Dominio non valido.")
@@ -71,20 +67,15 @@ class DomainScanner:
             name=original_domain,
             normalized_name=domain,
             tld=domain.rsplit(".", 1)[-1],
-            is_valid=True
+            is_valid=True,
         )
 
         results = {
             "domain": domain,
-            "validation": {
-                "success": True,
-                "normalized": domain
-            },
+            "validation": {"success": True, "normalized": domain},
             "rdap": {},
             "dns": {},
-            "certificate": {
-                "status": "not_checked"
-            }
+            "certificate": {"status": "not_checked"},
         }
 
         # 1. Retrieve public registration metadata from RDAP.
@@ -93,18 +84,10 @@ class DomainScanner:
             return results
 
         try:
-
-            results["rdap"] = (
-                self.rdap_service.get_domain_info(domain)
-            )
+            results["rdap"] = self.rdap_service.get_domain_info(domain)
 
         except Exception as exc:
-
-            results["rdap"] = {
-                "success": False,
-                "status": "error",
-                "message": str(exc)
-            }
+            results["rdap"] = {"success": False, "status": "error", "message": str(exc)}
 
         # 2. Collect public DNS records.
 
@@ -112,18 +95,10 @@ class DomainScanner:
             return results
 
         try:
-
-            results["dns"] = (
-                self.dns_analyzer.analyze(domain)
-            )
+            results["dns"] = self.dns_analyzer.analyze(domain)
 
         except Exception as exc:
-
-            results["dns"] = {
-                "success": False,
-                "status": "error",
-                "message": str(exc)
-            }
+            results["dns"] = {"success": False, "status": "error", "message": str(exc)}
 
         # 3. Inspect TLS only when the declared scope authorizes active checks.
 
@@ -137,20 +112,15 @@ class DomainScanner:
         )
 
         if authorized:
-
-            results["certificate"] = (
-                self.certificate_analyzer.analyze(domain)
-            )
+            results["certificate"] = self.certificate_analyzer.analyze(domain)
 
         else:
-
             results["certificate"] = {
                 "success": False,
                 "status": "skipped",
                 "message": (
-                    "Verifica TLS diretta non eseguita: "
-                    "autorizzazione esplicita non disponibile."
-                )
+                    "Verifica TLS diretta non eseguita: autorizzazione esplicita non disponibile."
+                ),
             }
 
         # 4. Complete the normalized domain model.
@@ -163,7 +133,7 @@ class DomainScanner:
             "name": domain_model.name,
             "normalized_name": domain_model.normalized_name,
             "tld": domain_model.tld,
-            "is_valid": domain_model.is_valid
+            "is_valid": domain_model.is_valid,
         }
 
         return results

@@ -1,10 +1,9 @@
-
 """Calculate perceptual fingerprints for local image files."""
 
 from pathlib import Path
 
-from PIL import Image
 import imagehash
+from PIL import Image
 
 
 class ImageHashAnalyzer:
@@ -13,6 +12,7 @@ class ImageHashAnalyzer:
     These are compact visual fingerprints, not cryptographic integrity hashes;
     they indicate visual resemblance rather than byte-for-byte identity.
     """
+
     name = "image_hash_analyzer"
     requires_active = False
 
@@ -22,9 +22,7 @@ class ImageHashAnalyzer:
         path = Path(image_path)
 
         if not path.exists():
-            raise FileNotFoundError(
-                f"Immagine non trovata: {image_path}"
-            )
+            raise FileNotFoundError(f"Immagine non trovata: {image_path}")
 
         if not path.is_file():
             raise ValueError("Il percorso non è un file.")
@@ -55,9 +53,7 @@ class ImageHashAnalyzer:
         distance = hash_a - hash_b
         maximum_distance = hash_a.hash.size
 
-        similarity = (
-            1 - distance / maximum_distance
-        ) * 100
+        similarity = (1 - distance / maximum_distance) * 100
 
         return {
             "distance": distance,

@@ -3,26 +3,27 @@
 import sys
 from pathlib import Path
 
-from app_paths import resource_path
 from PySide6.QtWidgets import QApplication
 
-from gui.main_window import MainWindow
+from app_info import APP_ID, APP_NAME, AUTHOR, VERSION
+from app_paths import resource_path
 from core import ScannerEngine
-
+from gui.main_window import MainWindow
+from gui.theme import apply_theme, saved_theme_name
+from gui.theme.icons import logo_icon
 from modules import (
     DomainScanner,
-    SubdomainFinder,
-    SimilarDomainAnalyzer,
-    WebsiteCloneAnalyzer,
-    ThreatIntelAnalyzer,
     ImageHashAnalyzer,
     ImageSimilarityAnalyzer,
     LogoDetector,
+    SimilarDomainAnalyzer,
+    SubdomainFinder,
+    ThreatIntelAnalyzer,
+    WebsiteCloneAnalyzer,
 )
-
 from services import DatabaseService
-from services.threat_intel_store import ThreatIntelStore
 from services.scheduled_scan_manager import ScheduledScanManager
+from services.threat_intel_store import ThreatIntelStore
 
 
 def create_scanner_engine(threat_intel_store):
@@ -33,9 +34,7 @@ def create_scanner_engine(threat_intel_store):
     engine.register_module(SubdomainFinder())
     engine.register_module(SimilarDomainAnalyzer())
     engine.register_module(WebsiteCloneAnalyzer())
-    engine.register_module(
-        ThreatIntelAnalyzer(store=threat_intel_store)
-    )
+    engine.register_module(ThreatIntelAnalyzer(store=threat_intel_store))
     engine.register_module(ImageHashAnalyzer())
     engine.register_module(ImageSimilarityAnalyzer())
     engine.register_module(LogoDetector())
@@ -46,7 +45,13 @@ def create_scanner_engine(threat_intel_store):
 def main():
     """Initialize the desktop application and coordinate service shutdown."""
     app = QApplication(sys.argv)
-    app.setApplicationName("Domain Intelligence")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationDisplayName(APP_NAME)
+    app.setApplicationVersion(VERSION)
+    app.setOrganizationName(AUTHOR)
+    app.setDesktopFileName(APP_ID)
+    app.setWindowIcon(logo_icon())
+    apply_theme(saved_theme_name(), app, persist=False)
 
     # Load the bundled sample feed when available. A missing local feed should
     # not prevent the desktop application from starting.

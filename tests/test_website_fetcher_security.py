@@ -24,9 +24,7 @@ def test_website_fetcher_rejects_private_dns(monkeypatch):
     """
     monkeypatch.setattr(
         "modules.website_fetcher.socket.getaddrinfo",
-        lambda *args, **kwargs: [
-            (2, 1, 6, "", ("127.0.0.1", 443))
-        ],
+        lambda *args, **kwargs: [(2, 1, 6, "", ("127.0.0.1", 443))],
     )
     with pytest.raises(ValueError, match="non pubblico"):
         WebsiteFetcher.validate_public_dns("example.test")

@@ -4,7 +4,7 @@ from threading import Event
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from core import ScanRequest, ScanScope, ScanMode
+from core import ScanMode, ScanRequest, ScanScope
 
 
 class ScanWorker(QObject):
@@ -12,10 +12,17 @@ class ScanWorker(QObject):
 
     The worker contains no widget logic. Keeping scan execution separate from
     the main thread allows the interface to remain responsive during analysis.
+    Progress is forwarded from the engine's event bus: ``module_started`` and
+    ``module_finished`` are emitted from the worker thread and delivered to the
+    GUI thread by Qt's queued connections.
     """
+
     completed = Signal(object)
     failed = Signal(str)
     finished = Signal()
+
+    module_started = Signal(str)
+    module_finished = Signal(str, bool)
 
     def __init__(
         self,
@@ -34,6 +41,11 @@ class ScanWorker(QObject):
         self.image_path = image_path
         self.comparison_image_path = comparison_image_path
         self.cancellation_event = cancellation_event or Event()
+        self._scan_id = None
+
+    def cancel(self):
+        """Ask the engine to stop after the module currently running."""
+        self.cancellation_event.set()
 
     @Slot()
     def run(self):
@@ -42,9 +54,19 @@ class ScanWorker(QObject):
         The final signal lets the owning window release worker/thread references
         even when request construction or scan execution raises an exception.
         """
+        events = getattr(self.scanner_engine, "events", None)
+        subscriptions = {
+            "scan_started": self._on_scan_started,
+            "module_started": self._on_module_started,
+            "module_completed": self._on_module_completed,
+        }
         try:
             if self.cancellation_event.is_set():
                 raise RuntimeError("Scansione annullata prima dell'avvio.")
+
+            if events is not None:
+                for name, callback in subscriptions.items():
+                    events.subscribe(name, callback)
 
             # GUI-triggered scans use passive scope by default. Modules that
             # require active checks are therefore rejected by the engine.
@@ -74,5 +96,26 @@ class ScanWorker(QObject):
         except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
         finally:
+            if events is not None:
+                for name, callback in subscriptions.items():
+                    events.unsubscribe(name, callback)
             # Always notify the QThread owner, on both success and failure.
             self.finished.emit()
+
+    # The engine is shared with scheduled scans: only events belonging to the
+    # scan started by this worker are forwarded.
+    def _on_scan_started(self, payload):
+        if self._scan_id is None:
+            self._scan_id = (payload or {}).get("scan_id")
+
+    def _on_module_started(self, payload):
+        payload = payload or {}
+        if payload.get("scan_id") == self._scan_id:
+            self.module_started.emit(str(payload.get("module", "")))
+
+    def _on_module_completed(self, payload):
+        payload = payload or {}
+        if payload.get("scan_id") == self._scan_id:
+            self.module_finished.emit(
+                str(payload.get("module", "")), bool(payload.get("success", False))
+            )

@@ -4,7 +4,7 @@ These tests protect expected behavior and help detect regressions in the
 Domain Intelligence implementation.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -113,7 +113,7 @@ def test_due_schedules_only_returns_enabled_overdue(db):
     """Verify expected behavior for due schedules only returns enabled overdue.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     due = create_one(db, next_run_at=now - timedelta(minutes=1))
     create_one(db, next_run_at=now + timedelta(minutes=1))
     disabled = create_one(db, next_run_at=now - timedelta(minutes=2))
@@ -128,11 +128,14 @@ def test_mark_schedule_run_updates_counters_and_timestamps(db):
     Arrange the inputs, execute the operation, and assert its observable result.
     """
     item = create_one(db)
-    ran = datetime(2026, 2, 1, 10, 0, tzinfo=timezone.utc)
+    ran = datetime(2026, 2, 1, 10, 0, tzinfo=UTC)
     next_run = ran + timedelta(minutes=60)
     updated = db.mark_schedule_run(
-        item["id"], ran_at=ran, next_run_at=next_run,
-        scan_id="scan-123", error="fonte non disponibile",
+        item["id"],
+        ran_at=ran,
+        next_run_at=next_run,
+        scan_id="scan-123",
+        error="fonte non disponibile",
     )
     assert updated["run_count"] == 1
     assert updated["failure_count"] == 1

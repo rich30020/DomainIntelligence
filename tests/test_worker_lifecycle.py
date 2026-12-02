@@ -61,7 +61,9 @@ def test_worker_respects_pre_cancelled_event():
     event.set()
     engine = FakeEngine(result=object())
     worker = ScanWorker(
-        engine, "example.com", ["domain_scanner"],
+        engine,
+        "example.com",
+        ["domain_scanner"],
         cancellation_event=event,
     )
     failed = []
@@ -70,3 +72,32 @@ def test_worker_respects_pre_cancelled_event():
     assert failed
     assert "annullata" in failed[0]
     assert engine.received_event is None
+
+
+def test_worker_forwards_progress_only_for_its_own_scan():
+    from core import EventManager
+
+    class EventEngine:
+        def __init__(self):
+            self.events = EventManager()
+
+        def run_scan(self, request, cancellation_event=None):
+            self.events.emit("scan_started", {"scan_id": "mine"})
+            self.events.emit("module_started", {"scan_id": "other", "module": "x"})
+            self.events.emit("module_started", {"scan_id": "mine", "module": "domain_scanner"})
+            self.events.emit(
+                "module_completed",
+                {"scan_id": "mine", "module": "domain_scanner", "success": True},
+            )
+            return object()
+
+    engine = EventEngine()
+    worker = ScanWorker(engine, "example.com", ["domain_scanner"])
+    started, finished = [], []
+    worker.module_started.connect(started.append)
+    worker.module_finished.connect(lambda name, ok: finished.append((name, ok)))
+    worker.run()
+    assert started == ["domain_scanner"]
+    assert finished == [("domain_scanner", True)]
+    # Subscriptions are removed when the scan ends.
+    assert not engine.events._listeners["module_started"]

@@ -1,6 +1,5 @@
 """Correlate scanned domain names with locally imported IOC records."""
 
-from core.scope_manager import ScanMode
 from services.threat_intel_store import ThreatIntelStore
 
 
@@ -43,23 +42,18 @@ class ThreatIntelAnalyzer:
         for ioc in self.store.get_domain_indicators():
             ioc_domain = ioc.indicator
 
-            if (
-                normalized == ioc_domain
-                or normalized.endswith("." + ioc_domain)
-            ):
-                matches.append({
-                    "indicator": ioc.indicator,
-                    "source": ioc.source,
-                    "confidence": ioc.confidence,
-                    "first_seen": ioc.first_seen,
-                    "last_seen": ioc.last_seen,
-                    "description": ioc.description,
-                    "match_type": (
-                        "exact"
-                        if normalized == ioc_domain
-                        else "subdomain"
-                    ),
-                })
+            if normalized == ioc_domain or normalized.endswith("." + ioc_domain):
+                matches.append(
+                    {
+                        "indicator": ioc.indicator,
+                        "source": ioc.source,
+                        "confidence": ioc.confidence,
+                        "first_seen": ioc.first_seen,
+                        "last_seen": ioc.last_seen,
+                        "description": ioc.description,
+                        "match_type": ("exact" if normalized == ioc_domain else "subdomain"),
+                    }
+                )
 
         score = max(
             (item["confidence"] for item in matches),
@@ -107,9 +101,7 @@ class ThreatIntelAnalyzer:
 
         return {
             "total_analyzed": len(results),
-            "total_matches": sum(
-                1 for item in results if item["matched"]
-            ),
+            "total_matches": sum(1 for item in results if item["matched"]),
             "results": results,
             "cancelled": cancellation_event.is_set(),
         }

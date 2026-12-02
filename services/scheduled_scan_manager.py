@@ -1,6 +1,6 @@
 """Coordinate recurring scans while keeping the GUI and database lifecycle safe."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, Signal, Slot
 
@@ -76,9 +76,7 @@ class ScheduledScanManager(QObject):
         try:
             due_items = self.database_service.get_due_schedules()
         except Exception as exc:
-            self.status_changed.emit(
-                f"Errore lettura pianificazioni: {exc}"
-            )
+            self.status_changed.emit(f"Errore lettura pianificazioni: {exc}")
             return
 
         if not due_items:
@@ -92,9 +90,7 @@ class ScheduledScanManager(QObject):
     def _start_schedule(self, schedule):
         """Create and start a QThread worker for one selected schedule record."""
         self.active_schedule = schedule
-        self.status_changed.emit(
-            f"Monitoraggio in esecuzione: {schedule['domain']}"
-        )
+        self.status_changed.emit(f"Monitoraggio in esecuzione: {schedule['domain']}")
 
         self.thread = QThread(self)
         self.worker = ScanWorker(
@@ -127,7 +123,7 @@ class ScheduledScanManager(QObject):
         try:
             self.database_service.mark_schedule_run(
                 schedule["id"],
-                ran_at=datetime.now(timezone.utc),
+                ran_at=datetime.now(UTC),
                 scan_id=getattr(result, "scan_id", None),
                 error=error,
             )
@@ -145,9 +141,7 @@ class ScheduledScanManager(QObject):
 
         if error:
             self.schedule_failed.emit(payload)
-            self.status_changed.emit(
-                f"Scansione {schedule.get('domain', '')} terminata con errore"
-            )
+            self.status_changed.emit(f"Scansione {schedule.get('domain', '')} terminata con errore")
         else:
             self.schedule_completed.emit(payload)
             self.status_changed.emit(
@@ -163,7 +157,7 @@ class ScheduledScanManager(QObject):
         try:
             self.database_service.mark_schedule_run(
                 schedule["id"],
-                ran_at=datetime.now(timezone.utc),
+                ran_at=datetime.now(UTC),
                 error=error,
             )
         except Exception as exc:
@@ -176,9 +170,7 @@ class ScheduledScanManager(QObject):
             "error": error,
         }
         self.schedule_failed.emit(payload)
-        self.status_changed.emit(
-            f"Scansione pianificata fallita: {schedule.get('domain', '')}"
-        )
+        self.status_changed.emit(f"Scansione pianificata fallita: {schedule.get('domain', '')}")
 
     @Slot()
     def _on_thread_finished(self):

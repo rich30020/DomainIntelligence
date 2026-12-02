@@ -4,8 +4,6 @@ These tests protect expected behavior and help detect regressions in the
 Domain Intelligence implementation.
 """
 
-from datetime import datetime, timedelta, timezone
-
 import pytest
 from PySide6.QtCore import QCoreApplication
 
@@ -69,10 +67,15 @@ def test_manager_does_not_start_when_paused(app):
     """Verify expected behavior for manager does not start when paused.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    db = FakeDatabase([{
-        "id": 1, "domain": "example.com",
-        "selected_modules": ["domain_scanner"],
-    }])
+    db = FakeDatabase(
+        [
+            {
+                "id": 1,
+                "domain": "example.com",
+                "selected_modules": ["domain_scanner"],
+            }
+        ]
+    )
     manager = ScheduledScanManager(FakeEngine(), db)
     manager.pause()
     manager.check_due_schedules()

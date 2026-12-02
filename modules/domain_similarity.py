@@ -9,6 +9,7 @@ class DomainSimilarity:
     Similarity is only a ranking heuristic; it does not establish shared
     ownership or malicious activity.
     """
+
     @staticmethod
     def calculate(original: str, candidate: str) -> float:
         """Return a normalized similarity ratio between the domain labels."""
@@ -18,11 +19,7 @@ class DomainSimilarity:
         original_label = original.rsplit(".", 1)[0]
         candidate_label = candidate.rsplit(".", 1)[0]
 
-        score = SequenceMatcher(
-            None,
-            original_label,
-            candidate_label
-        ).ratio()
+        score = SequenceMatcher(None, original_label, candidate_label).ratio()
 
         return round(score * 100, 2)
 

@@ -1,9 +1,9 @@
-
 """Thread-safe in-process event subscription and dispatch."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from threading import RLock
-from typing import Callable, Any
+from typing import Any
 
 
 class EventManager:
@@ -18,39 +18,25 @@ class EventManager:
         self._listeners = defaultdict(list)
         self._lock = RLock()
 
-    def subscribe(
-        self,
-        event_name: str,
-        callback: Callable
-    ):
+    def subscribe(self, event_name: str, callback: Callable):
         """Register ``callback`` once for the given event name."""
 
         with self._lock:
             if callback not in self._listeners[event_name]:
                 self._listeners[event_name].append(callback)
 
-    def unsubscribe(
-        self,
-        event_name: str,
-        callback: Callable
-    ):
+    def unsubscribe(self, event_name: str, callback: Callable):
         """Remove ``callback`` from the named event, if registered."""
 
         with self._lock:
             if callback in self._listeners[event_name]:
                 self._listeners[event_name].remove(callback)
 
-    def emit(
-        self,
-        event_name: str,
-        data: Any = None
-    ):
+    def emit(self, event_name: str, data: Any = None):
         """Dispatch event data to a snapshot of the current listeners."""
 
         with self._lock:
-            listeners = list(
-                self._listeners[event_name]
-            )
+            listeners = list(self._listeners[event_name])
 
         # Invoke callbacks outside the lock; listeners may subscribe or
         # unsubscribe while an event is being handled.

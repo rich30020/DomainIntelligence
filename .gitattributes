@@ -1,0 +1,4 @@
+# Nel repository i file di testo sono salvati con fine riga LF;
+# Git li converte automaticamente in CRLF su Windows.
+* text=auto
+*.ps1 text eol=crlf

@@ -1,8 +1,9 @@
 """SQLAlchemy entities for scans, findings, schedules, and screenshot history."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     Float,
@@ -10,23 +11,24 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
     """Base class shared by all SQLAlchemy ORM entities."""
+
     pass
 
 
 def utc_now():
     """Return an aware UTC timestamp for consistent persisted time values."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class ScanRecord(Base):
     """Persist the lifecycle and identity of one complete scan."""
+
     __tablename__ = "scan_records"
 
     id: Mapped[int] = mapped_column(
@@ -79,6 +81,7 @@ class ScanRecord(Base):
 
 class ModuleRecord(Base):
     """Persist the status, output, and error of one module execution."""
+
     __tablename__ = "module_records"
 
     id: Mapped[int] = mapped_column(
@@ -125,6 +128,7 @@ class ModuleRecord(Base):
 
 class FindingRecord(Base):
     """Store normalized indicators extracted from a scan result."""
+
     __tablename__ = "finding_records"
 
     id: Mapped[int] = mapped_column(
@@ -175,14 +179,13 @@ class FindingRecord(Base):
         back_populates="findings",
     )
 
+
 class ScheduledScanRecord(Base):
     """Persist the configuration and latest execution state of a scheduled scan."""
 
     __tablename__ = "scheduled_scan_records"
 
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     domain: Mapped[str] = mapped_column(String(253), index=True, nullable=False)
     selected_modules: Mapped[list] = mapped_column(JSON, nullable=False)
@@ -194,12 +197,8 @@ class ScheduledScanRecord(Base):
     next_run_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), index=True, nullable=False
     )
-    last_run_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    last_scan_id: Mapped[str | None] = mapped_column(
-        String(100), nullable=True
-    )
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_scan_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     run_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     failure_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -224,6 +223,5 @@ class ScreenshotRecord(Base):
     comparison_reference: Mapped[str | None] = mapped_column(Text, nullable=True)
     similarity_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
     assessment: Mapped[str | None] = mapped_column(String(100), nullable=True)
-
 
     phash_distance: Mapped[int | None] = mapped_column(Integer, nullable=True)

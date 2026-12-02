@@ -1,4 +1,3 @@
-
 """Query Certificate Transparency search for publicly logged certificate names."""
 
 import httpx
@@ -18,42 +17,26 @@ class CRTSHSource:
         """Query crt.sh for certificate names associated with the supplied domain."""
 
         try:
-
             with httpx.Client(
                 timeout=self.timeout,
                 follow_redirects=False,
-                headers={
-                    "User-Agent": "DomainIntelligence/1.0"
-                }
+                headers={"User-Agent": "DomainIntelligence/1.0"},
             ) as client:
-
-                response = client.get(
-                    self.URL,
-                    params={
-                        "q": f"%.{domain}",
-                        "output": "json"
-                    }
-                )
+                response = client.get(self.URL, params={"q": f"%.{domain}", "output": "json"})
 
                 response.raise_for_status()
 
                 records = response.json()
 
                 if not isinstance(records, list):
-                    raise ValueError(
-                        "Formato risposta CT non valido."
-                    )
+                    raise ValueError("Formato risposta CT non valido.")
 
                 subdomains = set()
 
                 for record in records:
-
-                    names = record.get(
-                        "name_value", ""
-                    )
+                    names = record.get("name_value", "")
 
                     for name in names.splitlines():
-
                         name = name.strip().lower().rstrip(".")
 
                         if name.startswith("*."):
@@ -66,19 +49,14 @@ class CRTSHSource:
                     "success": True,
                     "source": self.name,
                     "subdomains": sorted(subdomains),
-                    "count": len(subdomains)
+                    "count": len(subdomains),
                 }
 
-        except (
-            httpx.HTTPError,
-            ValueError,
-            TypeError
-        ) as exc:
-
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
             return {
                 "success": False,
                 "source": self.name,
                 "subdomains": [],
                 "count": 0,
-                "error": str(exc)
+                "error": str(exc),
             }

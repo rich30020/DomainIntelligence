@@ -7,10 +7,12 @@ application. It is kept separate from the production application startup.
 from threading import Event
 from unittest.mock import Mock
 
-from core import ScanContext, ScanScope, ScanMode
-from modules.similar_domain_generator import SimilarDomainGenerator
+import pytest
+
+from core import ScanContext, ScanMode, ScanScope
 from modules.domain_similarity import DomainSimilarity
 from modules.similar_domain_analyzer import SimilarDomainAnalyzer
+from modules.similar_domain_generator import SimilarDomainGenerator
 
 
 def test_generator_creates_candidates():
@@ -122,11 +124,8 @@ def test_analyzer_rejects_authorized_mode():
         started_at="test",
     )
 
-    try:
+    with pytest.raises(PermissionError):
         analyzer.run(context, Event())
-        assert False, "Era attesa una PermissionError."
-    except PermissionError:
-        pass
 
 
 def test_analyzer_handles_rdap_failure():

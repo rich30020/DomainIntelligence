@@ -94,13 +94,9 @@ def test_save_scan_result(tmp_path):
     """Verify expected behavior for save scan result.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    result = service.save_scan_result(
-        create_fake_scan()
-    )
+    result = service.save_scan_result(create_fake_scan())
 
     assert result["success"] is True
     assert result["scan_id"] == "test-scan-001"
@@ -113,13 +109,9 @@ def test_scan_history(tmp_path):
     """Verify expected behavior for scan history.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    service.save_scan_result(
-        create_fake_scan()
-    )
+    service.save_scan_result(create_fake_scan())
 
     history = service.get_scan_history()
 
@@ -134,17 +126,11 @@ def test_scan_details(tmp_path):
     """Verify expected behavior for scan details.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    service.save_scan_result(
-        create_fake_scan()
-    )
+    service.save_scan_result(create_fake_scan())
 
-    details = service.get_scan_details(
-        "test-scan-001"
-    )
+    details = service.get_scan_details("test-scan-001")
 
     assert details is not None
     assert details["domain"] == "example.test"
@@ -157,23 +143,13 @@ def test_subdomains_are_saved_as_findings(tmp_path):
     """Verify expected behavior for subdomains are saved as findings.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    service.save_scan_result(
-        create_fake_scan()
-    )
+    service.save_scan_result(create_fake_scan())
 
-    details = service.get_scan_details(
-        "test-scan-001"
-    )
+    details = service.get_scan_details("test-scan-001")
 
-    subdomains = [
-        item
-        for item in details["findings"]
-        if item["finding_type"] == "subdomain"
-    ]
+    subdomains = [item for item in details["findings"] if item["finding_type"] == "subdomain"]
 
     assert len(subdomains) == 2
 
@@ -184,23 +160,13 @@ def test_threat_intel_matches_are_saved(tmp_path):
     """Verify expected behavior for threat intel matches are saved.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    service.save_scan_result(
-        create_fake_scan()
-    )
+    service.save_scan_result(create_fake_scan())
 
-    details = service.get_scan_details(
-        "test-scan-001"
-    )
+    details = service.get_scan_details("test-scan-001")
 
-    matches = [
-        item
-        for item in details["findings"]
-        if item["finding_type"] == "threat_intel_match"
-    ]
+    matches = [item for item in details["findings"] if item["finding_type"] == "threat_intel_match"]
 
     assert len(matches) == 1
     assert matches[0]["indicator"] == "bad-example.test"
@@ -213,9 +179,7 @@ def test_duplicate_scan_is_rejected(tmp_path):
     """Verify expected behavior for duplicate scan is rejected.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
     scan = create_fake_scan()
 
@@ -231,13 +195,9 @@ def test_missing_scan_returns_none(tmp_path):
     """Verify expected behavior for missing scan returns none.
     Arrange the inputs, execute the operation, and assert its observable result.
     """
-    service = DatabaseService(
-        tmp_path / "test.db"
-    )
+    service = DatabaseService(tmp_path / "test.db")
 
-    result = service.get_scan_details(
-        "scan-does-not-exist"
-    )
+    result = service.get_scan_details("scan-does-not-exist")
 
     assert result is None
 

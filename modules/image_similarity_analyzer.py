@@ -1,4 +1,3 @@
-
 """Compare local images using perceptual hash distances."""
 
 from modules.image_hash_analyzer import ImageHashAnalyzer
@@ -6,6 +5,7 @@ from modules.image_hash_analyzer import ImageHashAnalyzer
 
 class ImageSimilarityAnalyzer:
     """Compare local image files without uploading them to external services."""
+
     name = "image_similarity_analyzer"
     requires_active = False
 
@@ -33,11 +33,7 @@ class ImageSimilarityAnalyzer:
         )
 
         score = round(
-            (
-                phash["similarity"]
-                + ahash["similarity"]
-                + dhash["similarity"]
-            ) / 3,
+            (phash["similarity"] + ahash["similarity"] + dhash["similarity"]) / 3,
             2,
         )
 
@@ -56,17 +52,12 @@ class ImageSimilarityAnalyzer:
             return {"cancelled": True}
 
         first_path = context.metadata.get("image_path")
-        second_path = context.metadata.get(
-            "comparison_image_path"
-        )
+        second_path = context.metadata.get("comparison_image_path")
 
         if not first_path or not second_path:
             return {
                 "skipped": True,
-                "message": (
-                    "Per confrontare le immagini occorrono "
-                    "due file locali."
-                ),
+                "message": ("Per confrontare le immagini occorrono due file locali."),
             }
 
         result = self.compare(first_path, second_path)
