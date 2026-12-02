@@ -40,9 +40,13 @@ class ReportExportService:
 
     @staticmethod
     def _safe_csv_cell(value):
-        """Prefix spreadsheet formula-like values so CSV imports treat them as text."""
+        """Prefix spreadsheet formula-like values so CSV imports treat them as text.
+
+        Leading whitespace (space, tab, CR, LF) is ignored when probing, because
+        spreadsheet applications still evaluate a formula that follows it.
+        """
         text = "" if value is None else str(value)
-        probe = text.lstrip(" \\t\\r\\n")
+        probe = text.lstrip(" \t\r\n")
         if probe.startswith(("=", "+", "-", "@")):
             return "'" + text
         return text

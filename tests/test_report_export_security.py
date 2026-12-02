@@ -43,6 +43,28 @@ def test_csv_neutralises_formula_like_cells(tmp_path):
     assert "-1+1" in row["dati_json"]
 
 
+def test_csv_neutralises_formulas_after_leading_whitespace():
+    """A formula preceded by a tab, CR, LF or spaces must still be neutralised.
+
+    Regression test: the probe previously stripped the literal characters
+    backslash, "t", "r" and "n" instead of real whitespace.
+    """
+    payloads = [
+        '\t=HYPERLINK("https://bad.example")',
+        "\r=1+1",
+        "\n@SUM(1,1)",
+        "   +cmd",
+    ]
+    for payload in payloads:
+        assert ReportExportService._safe_csv_cell(payload) == "'" + payload
+
+
+def test_csv_does_not_alter_text_starting_with_t_r_or_n():
+    """Ordinary words that start with t, r or n are not formulas."""
+    for value in ("trn=1", "note", "risk"):
+        assert ReportExportService._safe_csv_cell(value) == value
+
+
 def test_csv_keeps_normal_cells_unchanged():
     """Verify expected behavior for csv keeps normal cells unchanged.
     Arrange the inputs, execute the operation, and assert its observable result.
